@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="b68adc95f3b9">
+<meta name="abaza-build" content="3dfdcde7a89d">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -1328,6 +1328,7 @@ var CORE = (function () {
     var sa = (s === undefined || s === null || s === '') ? '' : ' s="' + s + '"';
     if (v === null || v === undefined || v === '') return '<c r="' + ref + '"' + sa + '/>';
     if (typeof v === 'object' && v.f) {
+      if (typeof v.v === 'string') return '<c r="' + ref + '"' + sa + ' t="str"><f>' + xesc(v.f) + '</f><v>' + xesc(v.v) + '</v></c>';
       return '<c r="' + ref + '"' + sa + '><f>' + xesc(v.f) + '</f>' +
         (typeof v.v === 'number' && isFinite(v.v) ? '<v>' + v.v + '</v>' : '') + '</c>';
     }
@@ -1660,28 +1661,78 @@ var CORE = (function () {
             list = list.slice(0, RANK_ROWS);
           }
           var baseH = cellStyle(rep, ROW0, 8), baseI = cellStyle(rep, 49, 9);
-          var fillByName = {};
-          for (var r5 = 0; r5 < NROW; r5++) {
-            var row5 = ROW0 + r5, nm5 = cellText(rep, row5, 3, ss);
-            if (nm5) fillByName[String(nm5).trim()] = xfFill(cellStyle(rep, row5, 3));
+          var noFillH = xfWithFill(baseH, 0);
+          var HLP = 42, RA = ROW0, RB = ROW0 + NROW - 1;
+          var RNG_AP = '$AP$' + RA + ':$AP$' + RB, RNG_C = '$C$' + RA + ':$C$' + RB, RNG_F = '$F$' + RA + ':$F$' + RB;
+          /* عمود مساعد مخفي: مفتاح الترتيب (الساعات + كسر بسيط بيميّز المتساويين بترتيب صفوفهم) */
+          for (var r6 = RA; r6 <= RB; r6++) {
+            var nm6 = cellText(rep, r6, 3, ss);
+            var fv6 = cellVal(rep, r6, 6);
+            if (typeof fv6 !== 'number') fv6 = 0;
+            var key6 = RANK_SKIP[normName(nm6)] ? 1E+9 : (fv6 + r6 / 100000);
+            setCell(rep, r6, HLP, { f: 'IF(OR(TRIM($C' + r6 + ')="محمود فاروق",TRIM($C' + r6 + ')="احمد جمال"),1E+9,$F' + r6 + '+ROW()/100000)', v: key6 });
           }
           for (var i3 = 0; i3 < RANK_ROWS; i3++) {
-            var row3 = ROW0 + i3;
-            if (i3 < list.length) {
-              var nmKey = String(list[i3].name).trim();
-              putStyled(rep, row3, 8, list[i3].name, xfWithFill(baseH, fillByName[nmKey]));
-              putStyled(rep, row3, 9, list[i3].h, baseI);
-            } else {
-              setCell(rep, row3, 8, null);
-              setCell(rep, row3, 9, null);
-            }
+            var row3 = ROW0 + i3, k3 = i3 + 1;
+            var key3 = 'MATCH(SMALL(' + RNG_AP + ',' + k3 + '),' + RNG_AP + ',0)';
+            var nm3 = list[i3] ? list[i3].name : '';
+            var hv3 = list[i3] ? list[i3].h : '';
+            putStyled(rep, row3, 8, { f: 'IFERROR(INDEX(' + RNG_C + ',' + key3 + '),"")', v: nm3 === '' ? undefined : String(nm3) }, noFillH);
+            putStyled(rep, row3, 9, { f: 'IFERROR(INDEX(' + RNG_F + ',' + key3 + '),"")', v: (typeof hv3 === 'number' ? hv3 : undefined) }, baseI);
           }
           for (var i4 = ROW0 + RANK_ROWS; i4 < ROW0 + NROW; i4++) {
             setCell(rep, i4, 8, null);
             setCell(rep, i4, 9, null);
           }
+
+          /* إخفاء عمود المساعدة وتوسيع بُعد الشيت */
+          var addedCol = '<col min="' + HLP + '" max="' + HLP + '" width="9" hidden="1" customWidth="1"/>';
+          var dimM = /<dimension ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"\/>/.exec(rep.pre);
+          if (dimM && colNum(dimM[3]) < HLP) rep.pre = rep.pre.replace(dimM[0], '<dimension ref="' + dimM[1] + dimM[2] + ':' + colName(HLP) + dimM[4] + '"/>');
+          var colsM = /<cols>([\s\S]*?)<\/cols>/.exec(rep.pre);
+          if (colsM) {
+            var colEntries = colsM[1].match(/<col [^>]*\/>/g) || [];
+            var atCol = colEntries.length;
+            for (var ci = 0; ci < colEntries.length; ci++) {
+              var mnc = +((/min="(\d+)"/.exec(colEntries[ci]) || [0, 0])[1]);
+              if (mnc > HLP) { atCol = ci; break; }
+            }
+            colEntries.splice(atCol, 0, addedCol);
+            rep.pre = rep.pre.replace(colsM[0], '<cols>' + colEntries.join('') + '</cols>');
+          } else {
+            rep.pre = rep.pre.replace('<sheetData', '<cols>' + addedCol + '</cols><sheetData');
+          }
+
+          /* تلوين الاسم بالشرط: قاعدة لكل فني بلونه من جدول الساعات */
+          var fillsM = /<fills\b[^>]*>([\s\S]*?)<\/fills>/.exec(sxXml);
+          var fillList = fillsM ? (fillsM[1].match(/<fill>[\s\S]*?<\/fill>|<fill\/>/g) || []) : [];
+          var dxfXml = [], cfRules = [], pr2 = 1;
+          for (var r7 = 0; r7 < NROW; r7++) {
+            var row7 = ROW0 + r7, nm7 = cellText(rep, row7, 3, ss);
+            if (!nm7 || RANK_SKIP[normName(nm7)]) continue;
+            var fid = xfFill(cellStyle(rep, row7, 3));
+            var fdef = (fid === null || fid === undefined) ? '' : (fillList[fid] || '');
+            var pf = /<patternFill\b[^>]*>([\s\S]*?)<\/patternFill>/.exec(fdef);
+            var fg = pf ? /<fgColor\b[^>]*\/>/.exec(pf[1]) : null;
+            if (!fg) continue;
+            dxfXml.push('<dxf><fill><patternFill>' + fg[0].replace('<fgColor', '<bgColor') + '</patternFill></fill></dxf>');
+            cfRules.push('<cfRule type="expression" dxfId="' + (dxfXml.length - 1) + '" priority="' + (pr2++) + '"><formula>TRIM($H' + ROW0 + ')="' + xesc(String(nm7).trim()) + '"</formula></cfRule>');
+          }
+          if (cfRules.length) {
+            var cfXml = '<conditionalFormatting sqref="H' + ROW0 + ':H' + (ROW0 + RANK_ROWS - 1) + '">' + cfRules.join('') + '</conditionalFormatting>';
+            var anchors = ['<dataValidations', '<hyperlinks', '<printOptions', '<pageMargins', '<pageSetup', '<headerFooter', '<drawing', '<legacyDrawing', '<tableParts', '<extLst', '</worksheet>'];
+            var insAt = rep.post.length;
+            for (var ai = 0; ai < anchors.length; ai++) { var ix = rep.post.indexOf(anchors[ai]); if (ix >= 0 && ix < insAt) insAt = ix; }
+            rep.post = rep.post.slice(0, insAt) + cfXml + rep.post.slice(insAt);
+          }
+          if (dxfXml.length) {
+            var dxfBlock = '<dxfs count="' + dxfXml.length + '">' + dxfXml.join('') + '</dxfs>';
+            if (/<dxfs\b[^>]*\/>/.test(sxXml)) sxXml = sxXml.replace(/<dxfs\b[^>]*\/>/, dxfBlock);
+            else if (/<dxfs\b[^>]*>[\s\S]*?<\/dxfs>/.test(sxXml)) sxXml = sxXml.replace(/<dxfs\b[^>]*>[\s\S]*?<\/dxfs>/, dxfBlock);
+            else sxXml = sxXml.replace('</styleSheet>', dxfBlock + '</styleSheet>');
+          }
           put(reportPart, sheetXmlFrom(rep));
-          if (sxNew && sxm) {
+          if ((sxNew || dxfXml.length) && sxm) {
             var sxAttrs = sxm[1];
             sxAttrs = /count="/.test(sxAttrs) ? sxAttrs.replace(/count="\d+"/, 'count="' + sxList.length + '"') : (sxAttrs + ' count="' + sxList.length + '"');
             put('xl/styles.xml', sxXml.replace(sxm[0], '<cellXfs' + sxAttrs + '>' + sxList.join('') + '</cellXfs>'));
