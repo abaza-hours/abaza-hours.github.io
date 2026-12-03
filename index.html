@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="eb0b73e39e8a">
+<meta name="abaza-build" content="b68adc95f3b9">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -1522,6 +1522,30 @@ var CORE = (function () {
       var dayXml = {};
       var nDays = daysInMonth(month);
 
+      /* ستايلات: بنعمل نسخة من ستايل خانة الاسم في «ترتيب الساعات» بلون الفني بتاعه */
+      var sxXml = str('xl/styles.xml') || '';
+      var sxm = /<cellXfs\b([^>]*)>([\s\S]*?)<\/cellXfs>/.exec(sxXml);
+      var sxList = sxm ? (sxm[2].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || []) : null;
+      var sxNew = 0, sxCache = {};
+      function xfFill(sId) {
+        if (!sxList || sId === '' || sId === null || sId === undefined) return null;
+        var xf = sxList[+sId];
+        if (!xf) return null;
+        var f = /fillId="(\d+)"/.exec(xf);
+        return f ? +f[1] : null;
+      }
+      function xfWithFill(baseId, fillId) {
+        if (!sxList || fillId === null || fillId === undefined) return baseId;
+        if (sxList[+baseId] === undefined) return baseId;
+        var key = baseId + ':' + fillId;
+        if (sxCache[key] !== undefined) return sxCache[key];
+        var out = sxList[+baseId].replace(/fillId="\d+"/, 'fillId="' + fillId + '"');
+        if (!/applyFill="1"/.test(out)) out = out.replace(/<xf\b/, '<xf applyFill="1"');
+        sxList.push(out); sxNew++;
+        sxCache[key] = sxList.length - 1;
+        return sxCache[key];
+      }
+
       for (var d = 1; d <= nDays; d++) {
         var iso = month + '-' + pad2(d);
         var cd = computeDay(db, iso);
@@ -1635,12 +1659,18 @@ var CORE = (function () {
             warn.extra = (warn.extra || []).concat(list.slice(RANK_ROWS).map(function (x) { return x.name; }));
             list = list.slice(0, RANK_ROWS);
           }
-          var stN = cellStyle(rep, 49, 8), stH = cellStyle(rep, 49, 9);
+          var baseH = cellStyle(rep, ROW0, 8), baseI = cellStyle(rep, 49, 9);
+          var fillByName = {};
+          for (var r5 = 0; r5 < NROW; r5++) {
+            var row5 = ROW0 + r5, nm5 = cellText(rep, row5, 3, ss);
+            if (nm5) fillByName[String(nm5).trim()] = xfFill(cellStyle(rep, row5, 3));
+          }
           for (var i3 = 0; i3 < RANK_ROWS; i3++) {
             var row3 = ROW0 + i3;
             if (i3 < list.length) {
-              putStyled(rep, row3, 8, list[i3].name, stN);
-              putStyled(rep, row3, 9, list[i3].h, stH);
+              var nmKey = String(list[i3].name).trim();
+              putStyled(rep, row3, 8, list[i3].name, xfWithFill(baseH, fillByName[nmKey]));
+              putStyled(rep, row3, 9, list[i3].h, baseI);
             } else {
               setCell(rep, row3, 8, null);
               setCell(rep, row3, 9, null);
@@ -1651,6 +1681,11 @@ var CORE = (function () {
             setCell(rep, i4, 9, null);
           }
           put(reportPart, sheetXmlFrom(rep));
+          if (sxNew && sxm) {
+            var sxAttrs = sxm[1];
+            sxAttrs = /count="/.test(sxAttrs) ? sxAttrs.replace(/count="\d+"/, 'count="' + sxList.length + '"') : (sxAttrs + ' count="' + sxList.length + '"');
+            put('xl/styles.xml', sxXml.replace(sxm[0], '<cellXfs' + sxAttrs + '>' + sxList.join('') + '</cellXfs>'));
+          }
         }
       }
 
