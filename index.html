@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="16840fef3af5">
+<meta name="abaza-build" content="283ceaf7ece6">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -1381,6 +1381,64 @@ var CORE = (function () {
       }
     }
   }
+  function cellStyle(sheet, rowNum, n) {
+    var row = sheetRow(sheet, rowNum, false);
+    if (!row) return '';
+    for (var i = 0; i < row.cells.length; i++) if (row.cells[i].n === n) return row.cells[i].s || '';
+    return '';
+  }
+  function putStyled(sheet, rowNum, n, v, sId) {
+    setCell(sheet, rowNum, n, v);
+    var row = sheetRow(sheet, rowNum, false);
+    if (!row) return;
+    for (var i = 0; i < row.cells.length; i++) {
+      if (row.cells[i].n === n) {
+        row.cells[i].s = sId || '';
+        row.cells[i].xml = cellMarkup(row.cells[i].ref, row.cells[i].s, v);
+        return;
+      }
+    }
+  }
+  function cellText(sheet, rowNum, n, ss) {
+    var row = sheetRow(sheet, rowNum, false);
+    if (!row) return '';
+    for (var i = 0; i < row.cells.length; i++) {
+      var c = row.cells[i];
+      if (c.n !== n) continue;
+      var x = c.xml || '';
+      if (/ t="s"/.test(x)) {
+        var m = /<v>(\d+)<\/v>/.exec(x);
+        return m ? (ss[+m[1]] || '') : '';
+      }
+      var t = /<t[^>]*>([\s\S]*?)<\/t>/.exec(x);
+      if (t) return t[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+      var v = /<v>(-?[0-9.]+)<\/v>/.exec(x);
+      return v ? v[1] : '';
+    }
+    return '';
+  }
+  /* قيمة الخانة زي ما إكسل هيحسبها: لو فورمولا "خانة/سعر" بنحسبها، وإلا القيمة المخزنة */
+  function cellVal(sheet, rowNum, n) {
+    var row = sheetRow(sheet, rowNum, false);
+    if (!row) return 0;
+    for (var i = 0; i < row.cells.length; i++) {
+      var c = row.cells[i];
+      if (c.n !== n) continue;
+      var x = c.xml || '';
+      var f = /<f[^>]*>([\s\S]*?)<\/f>/.exec(x);
+      if (f) {
+        var m = /^\s*([A-Z]{1,3})(\d+)\s*\/\s*([0-9.]+)\s*$/.exec(f[1]);
+        if (m) {
+          var base = cellVal(sheet, parseInt(m[2], 10), colNum(m[1]));
+          var div = parseFloat(m[3]);
+          return div > 0 ? base / div : 0;
+        }
+      }
+      var v = /<v>(-?[0-9.]+)<\/v>/.exec(x);
+      return v ? parseFloat(v[1]) : 0;
+    }
+    return 0;
+  }
   function sheetXmlFrom(sheet) {
     var body = sheet.rows.map(function (row) {
       if (!row.cells.length) return '<row' + row.attrs + '/>';
@@ -1461,6 +1519,7 @@ var CORE = (function () {
       });
       if (noTech) warn.noTech = noTech;
       var used = {};
+      var dayXml = {};
       var nDays = daysInMonth(month);
 
       for (var d = 1; d <= nDays; d++) {
@@ -1533,8 +1592,46 @@ var CORE = (function () {
             setCell(sheet, rowN, bl.c0 + 3, job);
           }
         });
-        put(name, sheetXmlFrom(sheet));
+        var sxOut = sheetXmlFrom(sheet);
+        put(name, sxOut);
+        dayXml[name] = sxOut;
         used[name] = 1;
+      }
+
+      /* ---- جدول «ترتيب الساعات» في شيت التقرير: مرتب تصاعدي زي جدول الساعات اللي جنبه ---- */
+      var reportPart = null;
+      (str('xl/workbook.xml') || '').replace(/<sheet\b[^>]*?\/>/g, function (m) {
+        var nm = / name="([^"]+)"/.exec(m), rid = /r:id="([^"]+)"/.exec(m);
+        if (nm && rid && relMap[rid[1]] && normName(nm[1]) === normName('تقرير الساعات')) reportPart = relMap[rid[1]];
+        return m;
+      });
+      if (reportPart && str(reportPart)) {
+        var rep = parseSheet(str(reportPart));
+        if (rep) {
+          var ROW0 = 42, NROW = 10, blockSum = {};
+          for (var dr = 1; dr <= nDays; dr++) {
+            var rp = dayPart[dr]; if (!rp) continue;
+            var rxml = dayXml[rp] || str(rp); if (!rxml) continue;
+            var rsh = parseSheet(rxml); if (!rsh) continue;
+            for (var bb = 0; bb < NROW; bb++) {
+              var sc = 1 + bb * 4 + 1, acc = 0;
+              for (var kk = 0; kk < MAX_ROWS_PER_TECH; kk++) acc += cellVal(rsh, 6 + kk, sc);
+              blockSum[bb] = (blockSum[bb] || 0) + acc;
+            }
+          }
+          var list = [];
+          for (var i2 = 0; i2 < NROW; i2++) {
+            var rowN2 = ROW0 + i2, blk = 51 - rowN2;
+            list.push({ pos: i2, name: cellText(rep, rowN2, 3, ss), h: blockSum[blk] || 0 });
+          }
+          list.sort(function (a, b2) { return (a.h - b2.h) || (a.pos - b2.pos); });
+          var stN = cellStyle(rep, 49, 8), stH = cellStyle(rep, 49, 9);
+          for (var i3 = 0; i3 < list.length; i3++) {
+            putStyled(rep, ROW0 + i3, 8, list[i3].name, stN);
+            putStyled(rep, ROW0 + i3, 9, list[i3].h, stH);
+          }
+          put(reportPart, sheetXmlFrom(rep));
+        }
       }
 
       /* إعادة حساب عدد خلايا النصوص في sharedStrings بعد التعديل */
