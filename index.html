@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="2bc5a618db9e">
+<meta name="abaza-build" content="0e4f795f9087">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -46,6 +46,9 @@ body{
 .card-h h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .hint{font-size:12px;color:var(--muted)}
 .daybar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.datepick{position:relative;display:inline-block;min-width:0;flex:0 0 auto;vertical-align:middle}
+.datepick #dayDateShow{font-family:inherit;font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--ink);direction:ltr;width:148px;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.datepick #dayDate{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent}
 .daybar input[type=date],.daybar input[type=month]{font-family:inherit;font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--ink);direction:ltr;width:auto;min-width:150px}
 .dayname{font-size:13px;color:var(--muted);min-width:60px}
 .btn{font-family:inherit;font-size:13.5px;font-weight:600;padding:8px 16px;border-radius:9px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;transition:.15s;white-space:nowrap}
@@ -82,6 +85,14 @@ td input.note{min-width:110px;text-align:right}
 .calc{font-weight:600;color:#0b5751;background:#f6fbfa;border-radius:7px;padding:5px 4px;display:block;font-variant-numeric:tabular-nums}
 .calc.warn{color:var(--amber);background:var(--amber-l)}
 .calc.muted{color:#98a6b5;background:transparent;font-weight:500}
+.rowedit{border:1px solid var(--line2);background:#fff;color:#33475b;cursor:pointer;font-size:13px;padding:2px 7px;border-radius:7px;margin-inline-end:4px;line-height:1.5}
+.rowedit:hover{background:#eef4f2;color:#0b5751;border-color:#b9d5c4}
+.rowedit.on{background:#e8f4ec;color:#0f7b3f;border-color:#b9d5c4}
+.codebox{position:fixed;inset:0;z-index:10000;background:rgba(12,25,30,.45);display:flex;align-items:center;justify-content:center;padding:18px}
+.codecard{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:330px;box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.codecard input{width:100%;font-family:inherit;font-size:17px;letter-spacing:3px;text-align:center;padding:9px 10px;border:1px solid var(--line2);border-radius:10px;margin-top:4px}
+.trashrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.trashrow:last-child{border-bottom:none}
 .rowpwd{border:1px solid var(--line2);background:#fff;color:#33475b;cursor:pointer;font-family:inherit;font-size:12px;padding:4px 8px;border-radius:7px;margin-inline-end:4px;line-height:1.4;white-space:nowrap}
 .rowpwd:hover{background:#f2f5f8;color:#0f7b3f;border-color:#b9d5c4}
 .rowpwd:disabled{opacity:.5;cursor:default}
@@ -124,7 +135,8 @@ body.gated > .topbar,body.gated > .wrap,body.gated > #snack,body.gated > footer{
 .authbox .field{text-align:right;margin-bottom:12px}
 .authbox .btn{width:100%;margin-top:6px}
 .authbox .hint{display:block;margin-top:10px;line-height:1.7}
-.snack{position:fixed;inset-inline-start:50%;transform:translateX(50%);bottom:22px;background:#14202b;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:50}
+.snack{position:fixed;inset-inline-start:50%;transform:translateX(50%);bottom:22px;background:#14202b;color:#fff;padding:11px 16px;border-radius:11px;font-size:13.5px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:50;max-width:calc(100vw - 28px);box-sizing:border-box}
+#snackText{line-height:1.4}
 .snack button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:4px 12px;font-family:inherit;font-size:12.5px;cursor:pointer;font-weight:700}
 .saved{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
 .saved b{color:var(--green);font-weight:600}
@@ -156,6 +168,7 @@ footer{color:#8b98a7;font-size:11.5px;text-align:center;padding:18px 0 26px}
   #entryTable tfoot{display:none}
   .daybar{gap:7px}
   .daybar input[type=date]{font-size:14px;padding:6px 8px}
+  .datepick #dayDateShow{font-size:14px;padding:6px 8px;width:122px}
   .topbar{padding:12px 0}
   .brand h1{font-size:15.5px}
   .stat .v{font-size:17px}
@@ -269,11 +282,13 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
       <div class="card-h">
         <div class="daybar">
           <button class="btn ghost sm" id="prevDay" title="اليوم السابق">‹ السابق</button>
-          <input type="date" id="dayDate">
+          <div class="datepick">
+            <input type="text" id="dayDateShow" readonly inputmode="none" autocomplete="off" dir="ltr" aria-label="تاريخ اليوم">
+            <input type="date" id="dayDate" tabindex="-1" aria-hidden="true">
+          </div>
           <span class="dayname" id="dayName"></span>
           <button class="btn ghost sm" id="nextDay" title="اليوم التالي">التالي ›</button>
           <button class="btn ghost sm" id="todayBtn">النهاردة</button>
-          <button class="btn sm" id="editToggle">تعديل</button>
         </div>
         <div class="saved" id="savedTag"></div>
       </div>
@@ -307,8 +322,8 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
       <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button class="btn" id="addRow">＋ إضافة صف</button>
         <button class="btn ghost" id="exportDayBtn">تصدير الشيت (نفس ملفك)</button>
-        <span class="hint" id="lockHint">الجدول مقفول — دوس «تعديل» فوق عشان تغيّر أي خانة</span>
-        <span class="hint" id="editHint" style="display:none">القياسي = المصنعية ÷ سعر الساعة &nbsp;·&nbsp; لو كتبت وقت البدء والانتهاء الفعلي بيتحسب لوحده</span>
+        <span class="hint" id="lockHint">الجدول مقفول — دوس ✎ على الصف عشان تعدّله</span>
+        <span class="hint" id="editHint">القياسي = المصنعية ÷ سعر الساعة &nbsp;·&nbsp; لو كتبت وقت البدء والانتهاء الفعلي بيتحسب لوحده</span>
       </div>
     </div>
 
@@ -319,6 +334,7 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
           <span class="hint" id="attSummary"></span>
           <button class="btn ghost sm" id="attAll8">الكل 8</button>
           <button class="btn ghost sm" id="attAll0">الكل 0</button>
+          <button class="rowedit" id="attEdit" title="تعديل الحضور">✎</button>
         </div>
       </div>
       <div class="att-grid" id="attGrid"></div>
@@ -447,9 +463,16 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
           <div class="field"><label>لودينج</label><input id="setLoading" type="text"></div>
           <div class="field"><label>مدير الورشة</label><input id="setWm" type="text"></div>
           <div class="field"><label>مدير المركز</label><input id="setCm" type="text"></div>
+          <div class="field" id="delCodeField"><label>كود تأكيد الحذف</label><input id="setDelCode" type="text" dir="ltr" inputmode="numeric" value="000" autocomplete="off"></div>
           <span class="hint">الأسماء دي بتظهر في توقيع التقرير عند الطباعة.</span>
         </div>
       </div>
+    </div>
+
+    <div class="card" id="trashCard">
+      <div class="card-h"><h2><span class="dot"></span>سجل المحذوفات</h2></div>
+      <div id="trashBody"><div class="hint">مفيش حاجة محذوفة.</div></div>
+      <div class="hint" style="margin-top:8px">أي حذف بيروح هنا — تقدر ترجّعه زي ما كان بالظبط.</div>
     </div>
 
     <div class="card">
@@ -1583,6 +1606,62 @@ var CORE = (function () {
   }
   function guardEdit() { if (canEdit()) return true; toast('مالكش صلاحية تعديل'); return false; }
 
+  function isAdminNow() {
+    try { return !!(window.ABAZA_SYNC && window.ABAZA_SYNC.isAdmin && window.ABAZA_SYNC.isAdmin()); }
+    catch (e) { return false; }
+  }
+  function whoAmI() {
+    try {
+      var sess = window.ABAZA_SYNC && window.ABAZA_SYNC.state && window.ABAZA_SYNC.state.session;
+      return (sess && (sess.username || sess.email)) || 'الجهاز';
+    } catch (e) { return 'الجهاز'; }
+  }
+  function delCode() { return String((db && db.settings && db.settings.delCode) || '000'); }
+  function softDel(rec) {
+    rec.deleted = true; rec.deletedAt = nowISO(); rec.deletedBy = whoAmI(); touch(rec);
+  }
+  function unDel(rec) {
+    rec.deleted = false; rec.deletedAt = null; rec.deletedBy = null; rec.updatedAt = nowISO();
+  }
+  function rowOpen(tr) {
+    if (!tr) return false;
+    return !!(ui.rowEdit && ui.rowEdit[tr.getAttribute('data-id')]);
+  }
+  function anyRowOpen() {
+    var m = ui.rowEdit || {};
+    for (var k in m) { if (m[k]) return true; }
+    return false;
+  }
+  function askCode(what) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById('codeBox'); if (old && old.parentNode) old.parentNode.removeChild(old);
+      var d = document.createElement('div');
+      d.id = 'codeBox'; d.className = 'codebox';
+      d.innerHTML = '<div class="codecard">' +
+        '<div style="font-weight:800;margin-bottom:4px">كود تأكيد الحذف</div>' +
+        '<div class="hint" style="margin-bottom:10px">' + esc(what || 'هتحذف السطر ده') + '</div>' +
+        '<input id="codeInput" type="password" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="•••">' +
+        '<div class="hint" id="codeMsg" style="color:#b42318;min-height:18px;margin-top:6px"></div>' +
+        '<div class="rowline" style="margin-top:4px;justify-content:flex-end">' +
+        '<button class="btn ghost" id="codeCancel">إلغاء</button>' +
+        '<button class="btn" id="codeOk">تأكيد الحذف</button></div></div>';
+      document.body.appendChild(d);
+      var inp = document.getElementById('codeInput');
+      if (inp) inp.focus();
+      function close(v) { if (d.parentNode) d.parentNode.removeChild(d); resolve(v); }
+      document.getElementById('codeCancel').onclick = function () { close(false); };
+      document.getElementById('codeOk').onclick = function () {
+        var v = (inp.value || '').trim();
+        if (v !== delCode()) {
+          document.getElementById('codeMsg').textContent = 'الكود غلط — مفيش حاجة اتحذفت';
+          inp.value = ''; inp.focus(); return;
+        }
+        close(true);
+      };
+      if (inp) inp.onkeydown = function (ev) { if (ev.key === 'Enter') document.getElementById('codeOk').click(); };
+    });
+  }
+
   /* ---------------- import / merge ---------------- */
   var pendingImport = null;
   function dbSummary(d) {
@@ -1729,6 +1808,8 @@ var CORE = (function () {
   function renderDay() {
     if (document.body.classList.contains('gated')) return;
     $('#dayDate').value = ui.date;
+    var dp = String(ui.date || '').split('-');
+    if ($('#dayDateShow')) $('#dayDateShow').value = (dp.length === 3) ? (dp[2] + '/' + dp[1] + '/' + dp[0]) : ui.date;
     $('#dayName').textContent = C.dayName(ui.date);
     var cd = C.computeDay(db, ui.date);
     var T = cd.totals;
@@ -1744,19 +1825,20 @@ var CORE = (function () {
 
     var body = $('#entryBody');
     var ro = !canEdit();
-    if (ro) ui.edit = false;
-    var lock = !ui.edit;
-    var RO = lock ? ' readonly' : '';
+    if (ro) { ui.rowEdit = {}; ui.attEdit = false; }
+    var rowEdit = ui.rowEdit || (ui.rowEdit = {});
     if (!cd.entries.length) {
       body.innerHTML = '<tr><td colspan="12"><div class="empty">' +
-        (ro ? 'مفيش أوامر شغل مسجلة في اليوم ده' : (lock ? 'مفيش أوامر شغل مسجلة في اليوم ده — دوس «تعديل» عشان تضيف' : 'مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل')) +
+        (ro ? 'مفيش أوامر شغل مسجلة في اليوم ده' : 'مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل') +
         '</div></td></tr>';
     } else {
       body.innerHTML = cd.entries.map(function (e, i) {
         var act = C.entryActual(e), std = C.entryStd(e), diff = std - act;
         var hasTimes = !!(e.start && e.end);
         var ov = C.isOverride(e);
-        if (lock) {
+        var ed = !ro && !!rowEdit[e.id];
+        var RO = ed ? '' : ' readonly';
+        if (!ed) {
           var tt = e.techId ? C.techById(db, e.techId) : null;
           var tName = e.techId ? (tt && tt.name && tt.name !== '—' ? tt.name : '—') : '<span class="needtech">اختر الفني</span>';
           var numTxt = function (v, d) { return (v === '' || v === null || v === undefined) ? '—' : C.fmt(v, d); };
@@ -1772,22 +1854,23 @@ var CORE = (function () {
             '<td class="c-std" data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '">' + C.fmt(std) + (ov ? '<span class="over">معدّل</span>' : '') + '</span></td>' +
             '<td class="c-diff" data-label="الفرق"><span class="calc diff ' + (diff >= 0 ? '' : 'warn') + '">' + (diff >= 0 ? '+' : '') + C.fmt(diff) + '</span></td>' +
             '<td class="c-note" data-label="ملاحظة">' + (e.note ? esc(e.note) : '') + '</td>' +
-            '<td class="delcell"></td>' +
+            '<td class="delcell">' + (ro ? '' : '<button class="rowedit" data-act="edit" title="تعديل الصف">✎</button>') + '</td>' +
             '</tr>';
         }
         return '<tr data-id="' + e.id + '">' +
           '<td class="rownum">' + (i + 1) + '</td>' +
-          '<td class="c-tech" data-label="الفني"><select class="tech" data-f="techId"' + (lock ? ' disabled' : '') + '>' + techOptions(e.techId, e.techId) + '</select></td>' +
+          '<td class="c-tech" data-label="الفني"><select class="tech" data-f="techId">' + techOptions(e.techId, e.techId) + '</select></td>' +
           '<td class="c-job" data-label="أمر الشغل"><input class="job" data-f="job" value="' + esc(e.job) + '" placeholder="رقم أمر الشغل"' + RO + '></td>' +
           '<td class="c-labor" data-label="المصنعية"><input class="labor" type="number" step="0.01" min="0" data-f="labor" value="' + (e.labor === null || e.labor === '' ? '' : e.labor) + '"' + RO + '></td>' +
           '<td class="c-rate" data-label="سعر الساعة"><input class="rate" type="number" step="0.01" min="0" list="ratesList" data-f="rate" value="' + (e.rate === null || e.rate === '' ? '' : e.rate) + '"' + RO + '></td>' +
           '<td class="c-start" data-label="من"><input type="time" data-f="start" value="' + esc(e.start || '') + '"' + RO + '></td>' +
           '<td class="c-end" data-label="إلى"><input type="time" data-f="end" value="' + esc(e.end || '') + '"' + RO + '></td>' +
           '<td class="c-actual" data-label="الفعلي (س)"><input class="act" type="number" step="0.01" min="0" data-f="actual" value="' + (e.actual === null || e.actual === '' ? '' : e.actual) + '"' + (hasTimes ? ' disabled title="بيتحسب من وقت البدء والانتهاء"' : RO) + '></td>' +
-          '<td class="c-std" data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '"' + (lock ? '' : ' data-act="std" title="اضغط لتعديل القياسي يدويًا"') + '>' + C.fmt(std) + (ov ? '<span class="over">معدّل يدوي</span>' : '') + '</span></td>' +
+          '<td class="c-std" data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '" data-act="std" title="اضغط لتعديل القياسي يدويًا">' + C.fmt(std) + (ov ? '<span class="over">معدّل يدوي</span>' : '') + '</span></td>' +
           '<td class="c-diff" data-label="الفرق"><span class="calc diff ' + (diff >= 0 ? '' : 'warn') + '">' + (diff >= 0 ? '+' : '') + C.fmt(diff) + '</span></td>' +
           '<td class="c-note" data-label="ملاحظة"><input class="note" data-f="note" value="' + esc(e.note || '') + '" placeholder="—"' + RO + '></td>' +
-          (lock ? '<td class="delcell"></td>' : '<td class="delcell"><button class="rowdel" data-act="del" title="حذف الصف">✕</button></td>') +
+          '<td class="delcell"><button class="rowedit on" data-act="done" title="خلاص، قفل الصف">✓</button>' +
+          '<button class="rowdel" data-act="del" title="حذف الصف">✕</button></td>' +
           '</tr>';
       }).join('');
     }
@@ -1797,16 +1880,17 @@ var CORE = (function () {
       uh.style.display = noTech ? '' : 'none';
       uh.textContent = noTech ? ('فيه ' + noTech + ' صف من غير فني — اختار الفني عشان الصف يظهر في الشيت') : '';
     }
-    if ($('#editToggle')) {
-      $('#editToggle').textContent = ui.edit ? 'قفل التعديل' : 'تعديل';
-      $('#editToggle').className = 'btn sm' + (ui.edit ? ' on' : '');
-      $('#editToggle').style.display = ro ? 'none' : '';
+    if ($('#addRow')) { $('#addRow').disabled = ro; $('#addRow').style.display = ro ? 'none' : ''; }
+    var attOn = !ro && !!ui.attEdit;
+    if ($('#attEdit')) {
+      $('#attEdit').textContent = attOn ? '✓' : '✎';
+      $('#attEdit').className = 'rowedit' + (attOn ? ' on' : '');
+      $('#attEdit').style.display = ro ? 'none' : '';
     }
-    if ($('#addRow')) { $('#addRow').disabled = lock; $('#addRow').style.display = ro ? 'none' : ''; }
-    if ($('#attAll8')) $('#attAll8').disabled = lock;
-    if ($('#attAll0')) $('#attAll0').disabled = lock;
-    if ($('#lockHint')) $('#lockHint').style.display = lock ? '' : 'none';
-    if ($('#editHint')) $('#editHint').style.display = lock ? 'none' : '';
+    if ($('#attAll8')) $('#attAll8').disabled = !attOn;
+    if ($('#attAll0')) $('#attAll0').disabled = !attOn;
+    if ($('#lockHint')) $('#lockHint').style.display = (ro || anyRowOpen()) ? 'none' : '';
+    if ($('#editHint')) $('#editHint').style.display = ro ? 'none' : '';
 
     var perTech = activeTechs().map(function (t) {
       var r = cd.techs[t.id]; if (!r) return '';
@@ -1828,7 +1912,7 @@ var CORE = (function () {
       var val = (v === undefined || v === null) ? '' : v;
       return '<div class="att-item' + (C.num(val) === 0 ? ' zero' : '') + '" data-tech="' + t.id + '">' +
         '<span class="nm">' + esc(t.name) + tagHTML(t) + '</span>' +
-        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '"' + ((ui.edit && canEdit()) ? '' : ' readonly') + '>' +
+        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '"' + ((ui.attEdit && canEdit()) ? '' : ' readonly') + '>' +
         '</div>';
     }).join('');
     var attTechs = activeTechs().filter(function (t) { return C.num(atts[t.id]) > 0; }).length;
@@ -1859,7 +1943,7 @@ var CORE = (function () {
       actIn.disabled = true; actIn.title = 'بيتحسب من وقت البدء والانتهاء';
     } else {
       actIn.disabled = false; actIn.title = '';
-      if (!ui.edit) actIn.setAttribute('readonly', 'readonly'); else actIn.removeAttribute('readonly');
+      if (!rowOpen(tr)) actIn.setAttribute('readonly', 'readonly'); else actIn.removeAttribute('readonly');
     }
   }
   function refreshDayTotals() {
@@ -1888,7 +1972,6 @@ var CORE = (function () {
 
   function addRow() {
     if (!guardEdit()) return;
-    if (!ui.edit) return;
     var last = db.entries.filter(function (e) { return e.date === ui.date; }).slice(-1)[0];
     var e = {
       id: uid('e'), date: ui.date, techId: '',
@@ -1896,6 +1979,7 @@ var CORE = (function () {
       actual: '', stdOverride: null, note: '', updatedAt: nowISO(), deleted: false
     };
     db.entries.push(e);
+    (ui.rowEdit || (ui.rowEdit = {}))[e.id] = true;
     ui.focus = { id: e.id, f: 'job' };
     saveSoon(); renderDay();
   }
@@ -1966,10 +2050,55 @@ var CORE = (function () {
   }
 
   /* ================= SETTINGS ================= */
+  function trashItem(label, sub, kind, id) {
+    return '<div class="trashrow" data-kind="' + kind + '" data-id="' + esc(id) + '">' +
+      '<div style="flex:1 1 220px;min-width:180px"><div style="font-weight:600;font-size:13px">' + label + '</div>' +
+      '<div class="hint">' + sub + '</div></div>' +
+      '<button class="btn ghost sm" data-act="restore">استرجاع</button></div>';
+  }
+  function fmtWhen(iso) {
+    if (!iso) return '—';
+    try {
+      var d = new Date(iso);
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    } catch (e) { return iso; }
+  }
+  function renderTrash() {
+    var box = $('#trashBody');
+    if (!box) return;
+    var deadEntries = (db.entries || []).filter(function (e) { return e.deleted; });
+    var deadTechs = (db.techs || []).filter(function (t) { return t.deleted; });
+    var rows = [];
+    deadEntries.sort(function (a, b) { return String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')); });
+    deadTechs.sort(function (a, b) { return String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')); });
+    deadEntries.forEach(function (e) {
+      var tt = e.techId ? C.techById(db, e.techId) : null;
+      var label = 'أمر شغل — ' + C.dateLabel(String(e.date || '')) + (e.job ? ' · ' + esc(e.job) : '') + (tt && tt.name ? ' · ' + esc(tt.name) : '');
+      rows.push(trashItem(label, 'اتحذف بواسطة ' + esc(e.deletedBy || '—') + ' في ' + fmtWhen(e.deletedAt), 'entry', e.id));
+    });
+    deadTechs.forEach(function (t) {
+      rows.push(trashItem('فني — ' + esc(t.name), 'اتحذف بواسطة ' + esc(t.deletedBy || '—') + ' في ' + fmtWhen(t.deletedAt), 'tech', t.id));
+    });
+    box.innerHTML = rows.length ? rows.join('') : '<div class="hint">مفيش حاجة محذوفة.</div>';
+  }
+
   function renderSettings() {
     if (document.body.classList.contains('gated')) return;
     var ro = !canEdit();
+    var techEdit = ui.techEdit || (ui.techEdit = {});
     $('#techBody').innerHTML = liveTechs().map(function (t, i) {
+      var ed = !ro && !!techEdit[t.id];
+      var pair = ro ? '' : ('<button class="rowedit' + (ed ? ' on' : '') + '" data-act="' + (ed ? 'donetech' : 'edittech') + '" title="' + (ed ? 'خلاص' : 'تعديل') + '">' + (ed ? '✓' : '✎') + '</button>' +
+        '<button class="rowdel" data-act="deltech" title="حذف">✕</button>');
+      if (!ed) {
+        return '<tr data-id="' + t.id + '">' +
+          '<td>' + (i + 1) + '</td>' +
+          '<td style="text-align:right;font-weight:600">' + esc(t.name) + '</td>' +
+          '<td>' + esc(t.type || '—') + '</td>' +
+          '<td>' + (t.active ? 'نشط' : 'موقوف') + '</td>' +
+          '<td>' + pair + '</td></tr>';
+      }
       return '<tr data-id="' + t.id + '">' +
         '<td>' + (i + 1) + '</td>' +
         '<td><input data-tf="name" value="' + esc(t.name) + '" style="text-align:right"></td>' +
@@ -1978,7 +2107,7 @@ var CORE = (function () {
           return '<option value="' + esc(x) + '"' + (t.type === x ? ' selected' : '') + '>' + (x || 'غير محدد') + '</option>';
         }).join('') + '</select></td>' +
         '<td><label style="display:inline-flex;gap:6px;align-items:center;font-size:12.5px"><input type="checkbox" data-tf="active" ' + (t.active ? 'checked' : '') + ' style="width:auto"> نشط</label></td>' +
-        '<td>' + (ro ? '' : '<button class="rowdel" data-act="deltech" title="حذف">✕</button>') + '</td></tr>';
+        '<td>' + pair + '</td></tr>';
     }).join('');
 
     $('#rateBody').innerHTML = liveRates().map(function (r, i) {
@@ -2011,6 +2140,13 @@ var CORE = (function () {
       }
     }
 
+    /* كود الحذف: للمدير بس */
+    var cf = $('#delCodeField');
+    if (cf) cf.style.display = isAdminNow() ? '' : 'none';
+    if ($('#setDelCode')) $('#setDelCode').value = db.settings.delCode || '000';
+
+    renderTrash();
+
     /* القراءة فقط: مفيش تعديل على الفنيين ولا الأسعار ولا الإعدادات */
     if (ro) {
       ['#techBody', '#rateBody'].forEach(function (sel) {
@@ -2031,7 +2167,7 @@ var CORE = (function () {
   /* ================= tabs ================= */
   function setTab(t) {
     ui.tab = t;
-    ui.edit = false;
+    ui.rowEdit = {}; ui.attEdit = false;
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
     $('#view-day').classList.toggle('hidden', t !== 'day');
     $('#view-month').classList.toggle('hidden', t !== 'month');
@@ -2081,23 +2217,21 @@ var CORE = (function () {
     });
 
     /* --- day --- */
-    $('#dayDate').addEventListener('change', function () { ui.edit = false; ui.date = this.value || C.todayISO(); renderDay(); });
-    $('#prevDay').addEventListener('click', function () { ui.edit = false; ui.date = C.addDays(ui.date, -1); renderDay(); });
-    $('#nextDay').addEventListener('click', function () { ui.edit = false; ui.date = C.addDays(ui.date, 1); renderDay(); });
-    $('#todayBtn').addEventListener('click', function () { ui.edit = false; ui.date = C.todayISO(); ui.month = ui.date.slice(0, 7); renderDay(); });
-    $('#editToggle').addEventListener('click', function () {
-      if (!guardEdit()) return;
-      ui.edit = !ui.edit;
-      if (!ui.edit) { save(); toast('اتقفل التعديل'); }
-      renderDay();
+    $('#dayDate').addEventListener('change', function () { ui.rowEdit = {}; ui.date = this.value || C.todayISO(); renderDay(); });
+    if ($('#dayDateShow')) $('#dayDateShow').addEventListener('click', function () {
+      var el = $('#dayDate');
+      if (!el) return;
+      try { if (el.showPicker) el.showPicker(); else el.focus(); } catch (e) { el.focus(); }
     });
+    $('#prevDay').addEventListener('click', function () { ui.rowEdit = {}; ui.date = C.addDays(ui.date, -1); renderDay(); });
+    $('#nextDay').addEventListener('click', function () { ui.rowEdit = {}; ui.date = C.addDays(ui.date, 1); renderDay(); });
+    $('#todayBtn').addEventListener('click', function () { ui.rowEdit = {}; ui.date = C.todayISO(); ui.month = ui.date.slice(0, 7); renderDay(); });
     $('#addRow').addEventListener('click', addRow);
     $('#exportDayBtn').addEventListener('click', doExport);
 
     $('#entryBody').addEventListener('input', function (ev) {
-      if (!ui.edit) return;
       var el = ev.target, tr = el.closest('tr[data-id]');
-      if (!tr) return;
+      if (!tr || !rowOpen(tr)) return;
       var e = entryRow(tr); if (!e) return;
       var f = el.getAttribute('data-f');
       if (!f) return;
@@ -2109,21 +2243,35 @@ var CORE = (function () {
       refreshRow(tr, e); refreshDayTotals(); saveSoon();
     });
     $('#entryBody').addEventListener('change', function (ev) {
-      if (!ui.edit) return;
       var el = ev.target;
+      if (!rowOpen(el.closest('tr[data-id]'))) return;
       if (el.tagName === 'SELECT' && el.getAttribute('data-f') === 'techId') {
         var tr = el.closest('tr[data-id]'), e = entryRow(tr);
         if (e) { e.techId = el.value; touch(e); saveSoon(); refreshDayTotals(); }
       }
     });
     $('#entryBody').addEventListener('click', function (ev) {
-      if (!ui.edit) return;
       var tr = ev.target.closest('tr[data-id]'); if (!tr) return;
-      var e = entryRow(tr); if (!e) return;
-      if (ev.target.closest('[data-act="del"]')) {
-        e.deleted = true; touch(e);
+      var id = tr.getAttribute('data-id');
+      var e = entryRow(tr);
+      if (ev.target.closest('[data-act="edit"]')) {
+        if (!guardEdit()) return;
+        (ui.rowEdit || (ui.rowEdit = {}))[id] = true;
+        renderDay();
+        return;
+      }
+      if (ev.target.closest('[data-act="done"]')) {
+        if (ui.rowEdit) delete ui.rowEdit[id];
         save(); renderDay();
-        toast('تم حذف الصف', function () { e.deleted = false; touch(e); save(); renderDay(); });
+        return;
+      }
+      if (!rowOpen(tr) || !e) return;
+      if (ev.target.closest('[data-act="del"]')) {
+        askCode('هتحذف أمر شغل اليوم ده (' + (e.job ? e.job : 'بدون رقم') + ').').then(function (ok) {
+          if (!ok) return;
+          softDel(e); save(); renderDay(); renderSettings();
+          toast('اتحذف — في سجل المحذوفات', function () { unDel(e); save(); renderDay(); renderSettings(); }, 'استرجاع');
+        });
         return;
       }
       if (ev.target.closest('[data-act="std"]')) {
@@ -2146,8 +2294,14 @@ var CORE = (function () {
       ev.preventDefault(); addRow();
     });
 
+    $('#attEdit').addEventListener('click', function () {
+      if (!guardEdit()) return;
+      ui.attEdit = !ui.attEdit;
+      if (!ui.attEdit) { save(); toast('اتقفل الحضور'); }
+      renderDay();
+    });
     $('#attGrid').addEventListener('input', function (ev) {
-      if (!ui.edit) return;
+      if (!canEdit() || !ui.attEdit) return;
       var el = ev.target;
       if (!el.getAttribute('data-att')) return;
       var id = el.getAttribute('data-att');
@@ -2155,12 +2309,12 @@ var CORE = (function () {
       refreshDayTotals(); saveSoon();
     });
     $('#attAll8').addEventListener('click', function () {
-      if (!ui.edit) return;
+      if (!canEdit() || !ui.attEdit) return;
       activeTechs().forEach(function (t) { setAtt(ui.date, t.id, 8); });
       save(); renderDay();
     });
     $('#attAll0').addEventListener('click', function () {
-      if (!ui.edit) return;
+      if (!canEdit() || !ui.attEdit) return;
       activeTechs().forEach(function (t) { setAtt(ui.date, t.id, 0); });
       save(); renderDay();
     });
@@ -2176,28 +2330,44 @@ var CORE = (function () {
 
     /* --- settings --- */
     $('#techBody').addEventListener('input', function (ev) {
+      var tr = ev.target.closest('tr[data-id]');
+      if (!tr || !(ui.techEdit && ui.techEdit[tr.getAttribute('data-id')])) return;
       if (!guardEdit()) { renderSettings(); return; }
-      var el = ev.target, tr = el.closest('tr[data-id]'); if (!tr) return;
+      var el = ev.target;
       var t = C.techById(db, tr.getAttribute('data-id'));
       var f = el.getAttribute('data-tf');
       if (f === 'active') t.active = el.checked; else t[f] = el.value;
       touch(t); saveSoon();
     });
     $('#techBody').addEventListener('change', function (ev) {
+      var tr = ev.target.closest('tr[data-id]');
+      if (!tr || !(ui.techEdit && ui.techEdit[tr.getAttribute('data-id')])) return;
       if (!guardEdit()) { renderSettings(); return; }
-      var el = ev.target, tr = el.closest('tr[data-id]'); if (!tr) return;
+      var el = ev.target;
       var t = C.techById(db, tr.getAttribute('data-id'));
       if (el.getAttribute('data-tf') === 'active') { t.active = el.checked; touch(t); saveSoon(); }
     });
     $('#techBody').addEventListener('click', function (ev) {
+      var tr = ev.target.closest('tr[data-id]'); if (!tr) return;
+      var id = tr.getAttribute('data-id');
+      var t = C.techById(db, id); if (!t) return;
+      if (ev.target.closest('[data-act="edittech"]')) {
+        if (!guardEdit()) return;
+        (ui.techEdit || (ui.techEdit = {}))[id] = true; renderSettings(); return;
+      }
+      if (ev.target.closest('[data-act="donetech"]')) {
+        if (ui.techEdit) delete ui.techEdit[id];
+        save(); renderSettings(); return;
+      }
       if (!ev.target.closest('[data-act="deltech"]')) return;
       if (!guardEdit()) return;
-      var tr = ev.target.closest('tr[data-id]'), id = tr.getAttribute('data-id');
-      var t = C.techById(db, id);
       var n = db.entries.filter(function (e) { return !e.deleted && e.techId === id; }).length;
-      if (!confirm('تحذف الفني «' + t.name + '»؟' + (n ? '\nعنده ' + n + ' أمر شغل مسجل — البيانات دي هتفضل في التقارير.' : ''))) return;
-      t.deleted = true; touch(t);
-      save(); renderSettings(); toast('تم حذف الفني');
+      askCode('هتحذف الفني «' + t.name + '»' + (n ? ' — عنده ' + n + ' أمر شغل مسجل، وهيفضل في التقارير' : '') + '.').then(function (ok) {
+        if (!ok) return;
+        if (ui.techEdit) delete ui.techEdit[id];
+        softDel(t); save(); renderSettings();
+        toast('اتحذف — في سجل المحذوفات', function () { unDel(t); save(); renderSettings(); }, 'استرجاع');
+      });
     });
     $('#addTech').addEventListener('click', function () {
       if (!guardEdit()) return;
@@ -2238,6 +2408,28 @@ var CORE = (function () {
         if (p[1] === 'workshop') $('#shopName').textContent = this.value;
         saveSoon();
       });
+    });
+
+    var trashBody = $('#trashBody');
+    if (trashBody) trashBody.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-act="restore"]');
+      if (!b) return;
+      if (!guardEdit()) return;
+      var row = b.closest('.trashrow'); if (!row) return;
+      var kind = row.getAttribute('data-kind'), id = row.getAttribute('data-id');
+      var rec = (kind === 'tech')
+        ? (db.techs || []).filter(function (x) { return x.id === id; })[0]
+        : (db.entries || []).filter(function (x) { return x.id === id; })[0];
+      if (!rec) return;
+      if (kind === 'tech' && ui.techEdit) delete ui.techEdit[id];
+      unDel(rec); save(); renderSettings(); renderDay();
+      toast('تم الاسترجاع');
+    });
+    if ($('#setDelCode')) $('#setDelCode').addEventListener('input', function () {
+      if (!guardEdit() || !isAdminNow()) { renderSettings(); return; }
+      var v = String(this.value || '').trim();
+      db.settings.delCode = v || '000';
+      saveSoon();
     });
 
     $('#backupBtn').addEventListener('click', function () {
@@ -2282,7 +2474,7 @@ var CORE = (function () {
     $('#wipeBtn').addEventListener('click', function () {
       if (!confirm('هيتم مسح كل أوامر الشغل وساعات الحضور. مش هينفع نرجعها إلا من نسخة احتياطية. متأكد؟')) return;
       if (!confirm('آخر تأكيد: مسح كل البيانات؟')) return;
-      db.entries.forEach(function (e) { e.deleted = true; touch(e); });
+      db.entries.forEach(function (e) { softDel(e); });
       db.attendance.forEach(function (a) { a.deleted = true; touch(a); });
       db.seeded = false;
       save(); setTab('day'); toast('تم مسح البيانات');
@@ -2374,6 +2566,7 @@ var CORE = (function () {
   var TABLES = ['techs', 'rates', 'entries', 'attendance'];
   var st = loadState();
   var busy = false, applying = false, debounce = null, ticker = null;
+  var lastPwd = null;   /* باسورد اتولد لسه — بيظهر لحد ما المدير يقفله */
   if (!st.settingsAt) { st.settingsAt = new Date().toISOString(); saveState(); }
 
   /* ---------------- الحالة المحفوظة ---------------- */
@@ -2522,7 +2715,7 @@ var CORE = (function () {
     });
   }
   function signOut() {
-    st.session = null; st.lastError = ''; saveState();
+    st.session = null; st.lastError = ''; lastPwd = null; saveState();
     showGate();
     APP.refresh();
     var card = document.getElementById('usersCard'); if (card) card.classList.add('hidden');
@@ -2635,8 +2828,8 @@ var CORE = (function () {
 
   var MAP = {
     techs: {
-      out: function (r) { return { id: r.id, name: r.name || '', tag: r.tag || '', type: r.type || '', active: r.active !== false, deleted: !!r.deleted, updated_at: isoOf(r) }; },
-      in: function (r) { return { id: r.id, name: r.name || '', tag: r.tag || '', type: r.type || '', active: r.active !== false, deleted: !!r.deleted, updatedAt: r.updated_at || new Date().toISOString() }; }
+      out: function (r) { return { id: r.id, name: r.name || '', tag: r.tag || '', type: r.type || '', active: r.active !== false, deleted: !!r.deleted, deleted_at: r.deletedAt || null, deleted_by: r.deletedBy || null, updated_at: isoOf(r) }; },
+      in: function (r) { return { id: r.id, name: r.name || '', tag: r.tag || '', type: r.type || '', active: r.active !== false, deleted: !!r.deleted || !!r.deleted_at, deletedAt: r.deleted_at || null, deletedBy: r.deleted_by || null, updatedAt: r.updated_at || new Date().toISOString() }; }
     },
     rates: {
       out: function (r) { return { id: r.id, value: numOut(r.value), label: r.label || '', deleted: !!r.deleted, updated_at: isoOf(r) }; },
@@ -2648,7 +2841,7 @@ var CORE = (function () {
           id: r.id, date: String(r.date || '').slice(0, 10), tech_id: r.techId || '', job: String(r.job === null || r.job === undefined ? '' : r.job),
           labor: numOut(r.labor), rate: numOut(r.rate), start_time: r.start || '', end_time: r.end || '',
           actual: numOut(r.actual), std_override: numOut(r.stdOverride), note: r.note || '',
-          deleted: !!r.deleted, updated_at: isoOf(r)
+          deleted: !!r.deleted, deleted_at: r.deletedAt || null, deleted_by: r.deletedBy || null, updated_at: isoOf(r)
         };
       },
       in: function (r) {
@@ -2656,7 +2849,7 @@ var CORE = (function () {
           id: r.id, date: String(r.date || '').slice(0, 10), techId: r.tech_id || '', job: r.job === null || r.job === undefined ? '' : String(r.job),
           labor: numIn(r.labor), rate: numIn(r.rate), start: r.start_time || '', end: r.end_time || '',
           actual: numIn(r.actual), stdOverride: (r.std_override === null || r.std_override === undefined) ? null : numIn(r.std_override),
-          note: r.note || '', deleted: !!r.deleted, updatedAt: r.updated_at || new Date().toISOString()
+          note: r.note || '', deleted: !!r.deleted || !!r.deleted_at, deletedAt: r.deleted_at || null, deletedBy: r.deleted_by || null, updatedAt: r.updated_at || new Date().toISOString()
         };
       }
     },
@@ -3071,7 +3264,13 @@ var CORE = (function () {
             '<button class="rowdel" data-del="' + esc(u.id) + '" title="حذف المستخدم">✕</button>') + '</td>' +
           '</tr>';
       }).join('');
-      box.innerHTML =
+      var revealHTML = lastPwd ? ('<div id="pwdReveal" class="pwdreveal">' +
+        '<div style="font-weight:700;margin-bottom:6px">كلمة المرور الجديدة لـ ' + esc(lastPwd.username) + ':</div>' +
+        '<div class="pwdrow"><code id="pwdVal" dir="ltr">' + esc(lastPwd.password) + '</code>' +
+        '<button class="btn ghost" id="pwdCopy">انسخ</button>' +
+        '<button class="rowdel" id="pwdDismiss" title="إخفاء">✕</button></div>' +
+        '<div class="hint">انسخها واديها لصاحب الحساب. مش هتظهر تاني، وكلمة المرور القديمة بقت مش شغالة.</div></div>') : '';
+      box.innerHTML = revealHTML +
         '<div class="tablewrap" style="margin-bottom:12px"><table><thead><tr><th>اسم المستخدم</th><th>الصلاحية</th><th style="width:40px"></th></tr></thead>' +
         '<tbody id="usersRows">' + (trs || '<tr><td colspan="3" class="hint">مفيش مستخدمين غيرك</td></tr>') + '</tbody></table></div>' +
         '<div class="grid2">' +
@@ -3084,6 +3283,23 @@ var CORE = (function () {
         '<button class="btn" id="nuAdd">إضافة مستخدم</button>' +
         '<span class="hint" id="nuMsg" style="color:#b42318"></span></div>' +
         '<div class="hint" style="margin-top:8px">المستخدم الجديد يدخل باسم المستخدم وكلمة المرور دي. كل المستخدمين شغالين على نفس البيانات.</div>';
+
+      var copyBtn = document.getElementById('pwdCopy');
+      if (copyBtn && lastPwd) copyBtn.onclick = function () {
+        var v = lastPwd.password;
+        var done = function () { copyBtn.textContent = 'اتنسخت ✓'; setTimeout(function () { copyBtn.textContent = 'انسخ'; }, 2000); };
+        var fallback = function () {
+          var el = document.getElementById('pwdVal');
+          if (!el) return;
+          var r = document.createRange(); r.selectNodeContents(el);
+          var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+          try { document.execCommand('copy'); done(); } catch (e) { APP.toast('انسخها بإيدك من فوق'); }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, fallback);
+        else fallback();
+      };
+      var dism = document.getElementById('pwdDismiss');
+      if (dism) dism.onclick = function () { lastPwd = null; renderUsers(); };
 
       var addBtn = document.getElementById('nuAdd');
       if (addBtn) addBtn.onclick = function () {
@@ -3110,9 +3326,9 @@ var CORE = (function () {
           if (!confirm('باسورد جديد لـ ' + row.username + '؟ كلمة المرور القديمة هتبطل تشتغل.')) return;
           pb.disabled = true;
           resetUserPassword(row).then(function (r) {
+            lastPwd = { username: r.username, password: r.password };
             APP.toast('تم عمل باسورد جديد');
             renderUsers();
-            setTimeout(function () { showPwdReveal(r.username, r.password); }, 200);
           }).catch(function (e) {
             pb.disabled = false;
             APP.toast((e && e.message) || 'مش قادر أعمل باسورد جديد');
