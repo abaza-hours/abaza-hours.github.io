@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="283ceaf7ece6">
+<meta name="abaza-build" content="eb0b73e39e8a">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -1619,16 +1619,36 @@ var CORE = (function () {
               blockSum[bb] = (blockSum[bb] || 0) + acc;
             }
           }
+          /* مش داخلين في الترتيب (بالاسم) */
+          var RANK_SKIP = {};
+          ['محمود فاروق', 'احمد جمال'].forEach(function (nm0) { RANK_SKIP[normName(nm0)] = 1; });
+          var RANK_ROWS = 8;
           var list = [];
           for (var i2 = 0; i2 < NROW; i2++) {
             var rowN2 = ROW0 + i2, blk = 51 - rowN2;
-            list.push({ pos: i2, name: cellText(rep, rowN2, 3, ss), h: blockSum[blk] || 0 });
+            var nm2 = cellText(rep, rowN2, 3, ss);
+            if (RANK_SKIP[normName(nm2)]) continue;
+            list.push({ pos: i2, name: nm2, h: blockSum[blk] || 0 });
           }
           list.sort(function (a, b2) { return (a.h - b2.h) || (a.pos - b2.pos); });
+          if (list.length > RANK_ROWS) {
+            warn.extra = (warn.extra || []).concat(list.slice(RANK_ROWS).map(function (x) { return x.name; }));
+            list = list.slice(0, RANK_ROWS);
+          }
           var stN = cellStyle(rep, 49, 8), stH = cellStyle(rep, 49, 9);
-          for (var i3 = 0; i3 < list.length; i3++) {
-            putStyled(rep, ROW0 + i3, 8, list[i3].name, stN);
-            putStyled(rep, ROW0 + i3, 9, list[i3].h, stH);
+          for (var i3 = 0; i3 < RANK_ROWS; i3++) {
+            var row3 = ROW0 + i3;
+            if (i3 < list.length) {
+              putStyled(rep, row3, 8, list[i3].name, stN);
+              putStyled(rep, row3, 9, list[i3].h, stH);
+            } else {
+              setCell(rep, row3, 8, null);
+              setCell(rep, row3, 9, null);
+            }
+          }
+          for (var i4 = ROW0 + RANK_ROWS; i4 < ROW0 + NROW; i4++) {
+            setCell(rep, i4, 8, null);
+            setCell(rep, i4, 9, null);
           }
           put(reportPart, sheetXmlFrom(rep));
         }
