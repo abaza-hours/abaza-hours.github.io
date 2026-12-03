@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="3215eac30b6c">
+<meta name="abaza-build" content="3143e48df0e2">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -82,6 +82,12 @@ td input.note{min-width:110px;text-align:right}
 .calc{font-weight:600;color:#0b5751;background:#f6fbfa;border-radius:7px;padding:5px 4px;display:block;font-variant-numeric:tabular-nums}
 .calc.warn{color:var(--amber);background:var(--amber-l)}
 .calc.muted{color:#98a6b5;background:transparent;font-weight:500}
+.rowpwd{border:1px solid var(--line2);background:#fff;color:#33475b;cursor:pointer;font-family:inherit;font-size:12px;padding:4px 8px;border-radius:7px;margin-inline-end:4px;line-height:1.4;white-space:nowrap}
+.rowpwd:hover{background:#f2f5f8;color:#0f7b3f;border-color:#b9d5c4}
+.rowpwd:disabled{opacity:.5;cursor:default}
+.pwdreveal{border:1px solid #b9d5c4;background:#f1f8f3;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#20442f}
+.pwdrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.pwdrow code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;letter-spacing:1px;background:#fff;border:1px solid #cfe2d5;border-radius:8px;padding:6px 10px;color:#0b3b22}
 .rowdel{border:none;background:transparent;color:#b9c4cf;cursor:pointer;font-size:16px;padding:2px 5px;border-radius:6px;line-height:1}
 .rowdel:hover{color:var(--red);background:var(--red-l)}
 .over{font-size:10px;color:var(--amber);display:block;line-height:1}
@@ -370,6 +376,11 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
 
   <!-- ============ SETTINGS ============ -->
   <section id="view-settings" class="hidden">
+    <div class="card" id="viewerNote" style="display:none;border-color:#f0d9a8;background:#fffaf0">
+      <div style="font-size:13px;color:#7a4b00;line-height:1.8">
+        <b>حسابك قراءة فقط.</b> تقدر تشوف اليوم والشهر وتصدّر الشيت، بس مش تقدر تعدّل أو تضيف بيانات.
+      </div>
+    </div>
     <div class="card">
       <div class="card-h">
         <h2><span class="dot"></span>الفنيين</h2>
@@ -429,6 +440,19 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
           فلما نوصّل قاعدة البيانات مش هيحتاج نعيد بناء حاجة.
         </div>
       </div>
+    </div>
+
+    <div class="card hidden" id="pwdCard">
+      <div class="card-h"><h2><span class="dot"></span>تغيير كلمة المرور</h2></div>
+      <div class="grid2">
+        <div class="field"><label>كلمة المرور الحالية</label><input id="cpCur" type="password" dir="ltr" autocomplete="current-password"></div>
+        <div class="field"><label>كلمة المرور الجديدة</label><input id="cpNew" type="password" dir="ltr" autocomplete="new-password"></div>
+      </div>
+      <div class="rowline" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn" id="cpGo">تغيير كلمة المرور</button>
+        <span class="hint" id="cpMsg"></span>
+      </div>
+      <div class="hint">6 حروف على الأقل. هتفضل داخل بعد التغيير.</div>
     </div>
 
     <div class="card hidden" id="usersCard">
@@ -1530,6 +1554,13 @@ var CORE = (function () {
     clearTimeout(el._t); el._t = setTimeout(function () { el.classList.add('hidden'); }, undoFn ? 9000 : 3500);
   }
 
+  /* ---------------- الصلاحيات (القراءة فقط) ---------------- */
+  function canEdit() {
+    try { return !(window.ABAZA_SYNC && window.ABAZA_SYNC.canEdit && window.ABAZA_SYNC.canEdit() === false); }
+    catch (e) { return true; }
+  }
+  function guardEdit() { if (canEdit()) return true; toast('مالكش صلاحية تعديل'); return false; }
+
   /* ---------------- import / merge ---------------- */
   var pendingImport = null;
   function dbSummary(d) {
@@ -1689,11 +1720,13 @@ var CORE = (function () {
       statBox('كفاءة اليوم', T.act > 0 ? C.pct(T.std / T.act) : '—');
 
     var body = $('#entryBody');
+    var ro = !canEdit();
+    if (ro) ui.edit = false;
     var lock = !ui.edit;
     var RO = lock ? ' readonly' : '';
     if (!cd.entries.length) {
       body.innerHTML = '<tr><td colspan="12"><div class="empty">' +
-        (lock ? 'مفيش أوامر شغل مسجلة في اليوم ده — دوس «تعديل» عشان تضيف' : 'مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل') +
+        (ro ? 'مفيش أوامر شغل مسجلة في اليوم ده' : (lock ? 'مفيش أوامر شغل مسجلة في اليوم ده — دوس «تعديل» عشان تضيف' : 'مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل')) +
         '</div></td></tr>';
     } else {
       body.innerHTML = cd.entries.map(function (e, i) {
@@ -1744,8 +1777,9 @@ var CORE = (function () {
     if ($('#editToggle')) {
       $('#editToggle').textContent = ui.edit ? 'قفل التعديل' : 'تعديل';
       $('#editToggle').className = 'btn sm' + (ui.edit ? ' on' : '');
+      $('#editToggle').style.display = ro ? 'none' : '';
     }
-    if ($('#addRow')) $('#addRow').disabled = lock;
+    if ($('#addRow')) { $('#addRow').disabled = lock; $('#addRow').style.display = ro ? 'none' : ''; }
     if ($('#attAll8')) $('#attAll8').disabled = lock;
     if ($('#attAll0')) $('#attAll0').disabled = lock;
     if ($('#lockHint')) $('#lockHint').style.display = lock ? '' : 'none';
@@ -1771,7 +1805,7 @@ var CORE = (function () {
       var val = (v === undefined || v === null) ? '' : v;
       return '<div class="att-item' + (C.num(val) === 0 ? ' zero' : '') + '" data-tech="' + t.id + '">' +
         '<span class="nm">' + esc(t.name) + tagHTML(t) + '</span>' +
-        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '"' + (ui.edit ? '' : ' readonly') + '>' +
+        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '"' + ((ui.edit && canEdit()) ? '' : ' readonly') + '>' +
         '</div>';
     }).join('');
     var attTechs = activeTechs().filter(function (t) { return C.num(atts[t.id]) > 0; }).length;
@@ -1830,6 +1864,7 @@ var CORE = (function () {
   }
 
   function addRow() {
+    if (!guardEdit()) return;
     if (!ui.edit) return;
     var last = db.entries.filter(function (e) { return e.date === ui.date; }).slice(-1)[0];
     var e = {
@@ -1908,6 +1943,7 @@ var CORE = (function () {
 
   /* ================= SETTINGS ================= */
   function renderSettings() {
+    var ro = !canEdit();
     $('#techBody').innerHTML = liveTechs().map(function (t, i) {
       return '<tr data-id="' + t.id + '">' +
         '<td>' + (i + 1) + '</td>' +
@@ -1917,7 +1953,7 @@ var CORE = (function () {
           return '<option value="' + esc(x) + '"' + (t.type === x ? ' selected' : '') + '>' + (x || 'غير محدد') + '</option>';
         }).join('') + '</select></td>' +
         '<td><label style="display:inline-flex;gap:6px;align-items:center;font-size:12.5px"><input type="checkbox" data-tf="active" ' + (t.active ? 'checked' : '') + ' style="width:auto"> نشط</label></td>' +
-        '<td><button class="rowdel" data-act="deltech" title="حذف">✕</button></td></tr>';
+        '<td>' + (ro ? '' : '<button class="rowdel" data-act="deltech" title="حذف">✕</button>') + '</td></tr>';
     }).join('');
 
     $('#rateBody').innerHTML = liveRates().map(function (r, i) {
@@ -1925,7 +1961,7 @@ var CORE = (function () {
         '<td>' + (i + 1) + '</td>' +
         '<td><input type="number" step="0.1" data-rf="value" value="' + r.value + '"></td>' +
         '<td><input data-rf="label" value="' + esc(r.label || '') + '" style="text-align:right" placeholder="مثال: ملاكي / SUV"></td>' +
-        '<td><button class="rowdel" data-act="delrate" title="حذف">✕</button></td></tr>';
+        '<td>' + (ro ? '' : '<button class="rowdel" data-act="delrate" title="حذف">✕</button>') + '</td></tr>';
     }).join('');
 
     $('#setShop').value = db.settings.workshop || '';
@@ -1948,6 +1984,22 @@ var CORE = (function () {
         st.textContent = 'متصل بالسيرفر.';
         st.style.color = '#0f7b3f';
       }
+    }
+
+    /* القراءة فقط: مفيش تعديل على الفنيين ولا الأسعار ولا الإعدادات */
+    if (ro) {
+      ['#techBody', '#rateBody'].forEach(function (sel) {
+        $$(sel + ' input, ' + sel + ' select, ' + sel + ' button').forEach(function (el) { el.disabled = true; });
+      });
+      ['#addTech', '#addRate', '#setShop', '#setMonthHours', '#setTarget', '#setLoading', '#setWm', '#setCm', '#restoreBtn'].forEach(function (sel) {
+        var el = $(sel); if (el) el.disabled = true;
+      });
+      var rf = $('#restoreFile'); if (rf) rf.disabled = true;
+      var hint = $('#viewerNote');
+      if (hint) hint.style.display = '';
+    } else {
+      var hint2 = $('#viewerNote');
+      if (hint2) hint2.style.display = 'none';
     }
   }
 
@@ -2009,6 +2061,7 @@ var CORE = (function () {
     $('#nextDay').addEventListener('click', function () { ui.edit = false; ui.date = C.addDays(ui.date, 1); renderDay(); });
     $('#todayBtn').addEventListener('click', function () { ui.edit = false; ui.date = C.todayISO(); ui.month = ui.date.slice(0, 7); renderDay(); });
     $('#editToggle').addEventListener('click', function () {
+      if (!guardEdit()) return;
       ui.edit = !ui.edit;
       if (!ui.edit) { save(); toast('اتقفل التعديل'); }
       renderDay();
@@ -2098,6 +2151,7 @@ var CORE = (function () {
 
     /* --- settings --- */
     $('#techBody').addEventListener('input', function (ev) {
+      if (!guardEdit()) { renderSettings(); return; }
       var el = ev.target, tr = el.closest('tr[data-id]'); if (!tr) return;
       var t = C.techById(db, tr.getAttribute('data-id'));
       var f = el.getAttribute('data-tf');
@@ -2105,12 +2159,14 @@ var CORE = (function () {
       touch(t); saveSoon();
     });
     $('#techBody').addEventListener('change', function (ev) {
+      if (!guardEdit()) { renderSettings(); return; }
       var el = ev.target, tr = el.closest('tr[data-id]'); if (!tr) return;
       var t = C.techById(db, tr.getAttribute('data-id'));
       if (el.getAttribute('data-tf') === 'active') { t.active = el.checked; touch(t); saveSoon(); }
     });
     $('#techBody').addEventListener('click', function (ev) {
       if (!ev.target.closest('[data-act="deltech"]')) return;
+      if (!guardEdit()) return;
       var tr = ev.target.closest('tr[data-id]'), id = tr.getAttribute('data-id');
       var t = C.techById(db, id);
       var n = db.entries.filter(function (e) { return !e.deleted && e.techId === id; }).length;
@@ -2119,12 +2175,14 @@ var CORE = (function () {
       save(); renderSettings(); toast('تم حذف الفني');
     });
     $('#addTech').addEventListener('click', function () {
+      if (!guardEdit()) return;
       var name = prompt('اسم الفني الجديد:');
       if (!name || !name.trim()) return;
       db.techs.push({ id: uid('t-'), name: name.trim(), tag: '', type: '', active: true, updatedAt: nowISO(), deleted: false });
       save(); renderSettings();
     });
     $('#rateBody').addEventListener('input', function (ev) {
+      if (!guardEdit()) { renderSettings(); return; }
       var el = ev.target, tr = el.closest('tr[data-id]'); if (!tr) return;
       var r = db.rates.filter(function (x) { return x.id === tr.getAttribute('data-id'); })[0];
       var f = el.getAttribute('data-rf');
@@ -2133,12 +2191,14 @@ var CORE = (function () {
     });
     $('#rateBody').addEventListener('click', function (ev) {
       if (!ev.target.closest('[data-act="delrate"]')) return;
+      if (!guardEdit()) return;
       var tr = ev.target.closest('tr[data-id]'), id = tr.getAttribute('data-id');
       var rr = db.rates.filter(function (x) { return x.id === id; })[0];
       if (rr) { rr.deleted = true; touch(rr); }
       save(); renderSettings();
     });
     $('#addRate').addEventListener('click', function () {
+      if (!guardEdit()) return;
       var v = prompt('سعر ساعة السيارة الجديد (مثال: 535.3):');
       if (!v || !isFinite(Number(v))) return;
       db.rates.push({ id: uid('r-'), value: Number(v), label: '', updatedAt: nowISO(), deleted: false });
@@ -2161,7 +2221,7 @@ var CORE = (function () {
         new TextEncoder().encode(data), 'application/json');
       toast('تم تنزيل النسخة الاحتياطية');
     });
-    $('#restoreBtn').addEventListener('click', function () { $('#restoreFile').click(); });
+    $('#restoreBtn').addEventListener('click', function () { if (!guardEdit()) return; $('#restoreFile').click(); });
     $('#restoreFile').addEventListener('change', function () {
       var f = this.files && this.files[0]; if (!f) return;
       var rd = new FileReader();
@@ -2304,7 +2364,7 @@ var CORE = (function () {
   function http(path, opts) {
     opts = opts || {};
     var headers = { 'apikey': CFG.supabaseAnonKey, 'Content-Type': 'application/json' };
-    var tok = opts.anon ? null : (st.session && st.session.access_token);
+    var tok = opts.token || (opts.anon ? null : (st.session && st.session.access_token));
     if (tok) headers['Authorization'] = 'Bearer ' + tok;
     if (opts.prefer) headers['Prefer'] = opts.prefer;
     return fetch(base() + path, {
@@ -2393,16 +2453,25 @@ var CORE = (function () {
         var r = (rows && rows[0]) || null;
         if (r) {
           st.session.username = r.username || st.session.username;
-          st.session.role = r.role || 'user';
+          st.session.role = roleOf(r.role);
         } else {
-          st.session.role = st.session.role || 'user';
+          st.session.role = roleOf(st.session.role);
         }
         saveState();
         return isAdmin();
       })
       .catch(function () { return isAdmin(); });
   }
-  function isAdmin() { return !!(st.session && st.session.role === 'admin'); }
+  function roleOf(r) {
+    r = String(r === undefined || r === null ? '' : r).toLowerCase();
+    if (r === 'admin') return 'admin';
+    if (r === 'viewer') return 'viewer';
+    return 'editor';                       /* 'user' القديم بيتعامل كـ محرر */
+  }
+  function myRole() { return st.session ? roleOf(st.session.role) : ''; }
+  function isAdmin() { return !!(st.session && roleOf(st.session.role) === 'admin'); }
+  /* القراءة فقط: مسجّل دخول ودوره viewer. من غير تسجيل دخول الجهاز بيشتغل عادي. */
+  function canEdit() { return !st.session || roleOf(st.session.role) !== 'viewer'; }
 
   function refreshToken() {
     if (!st.session || !st.session.refresh_token) return Promise.reject(authErr('no-session'));
@@ -2420,6 +2489,7 @@ var CORE = (function () {
   }
   function signOut() {
     st.session = null; st.lastError = ''; saveState();
+    APP.refresh();
     var card = document.getElementById('usersCard'); if (card) card.classList.add('hidden');
     render(); updateBanner();
   }
@@ -2439,7 +2509,7 @@ var CORE = (function () {
         if (!id) throw new Error('مش قادر أعمل المستخدم على السيرفر');
         return http('/rest/v1/app_users', {
           method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
-          body: [{ id: id, username: u, email: email, role: role === 'admin' ? 'admin' : 'user', created_by: st.session.user_id }]
+          body: [{ id: id, username: u, email: email, role: roleOf(role), created_by: st.session.user_id }]
         });
       })
       .catch(function (e) {
@@ -2451,6 +2521,76 @@ var CORE = (function () {
   }
   function removeUser(id) {
     return http('/rest/v1/app_users?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+  }
+
+  /* ---------------- كلمات المرور ---------------- */
+  function changePassword(curPw, newPw) {
+    if (!st.session) return Promise.reject(authErr('no-session', 'مش مسجّل دخول'));
+    if (!curPw) return Promise.reject(new Error('اكتب كلمة المرور الحالية'));
+    if (!newPw || String(newPw).length < 6) return Promise.reject(new Error('كلمة المرور الجديدة لازم 6 حروف على الأقل'));
+    var email = st.session.email;
+    if (!email) return Promise.reject(new Error('مش عارف إيميل حسابك — اعمل خروج وادخل تاني'));
+    var tok = '';
+    return http('/auth/v1/token?grant_type=password', { method: 'POST', anon: true, body: { email: email, password: String(curPw) } })
+      .catch(function (e) {
+        if (e && (e.status === 400 || e.status === 401)) throw new Error('كلمة المرور الحالية غلط');
+        throw e;
+      })
+      .then(function (j) {
+        tok = (j && j.access_token) || '';
+        if (!tok) throw new Error('مش قادر أتأكد من كلمة المرور الحالية');
+        return http('/auth/v1/user', { method: 'PUT', token: tok, body: { password: String(newPw) } })
+          .catch(function (e) {
+            if (e && e.status === 422) throw new Error('كلمة المرور الجديدة ضعيفة — جرّب واحدة أقوى');
+            throw new Error('مش قادر أغيّر كلمة المرور');
+          });
+      })
+      .then(function () {
+        return http('/auth/v1/token?grant_type=password', { method: 'POST', anon: true, body: { email: email, password: String(newPw) } })
+          .catch(function () { throw new Error('اتغيّرت، بس سجّل دخول تاني بكلمة المرور الجديدة'); });
+      })
+      .then(function (j) { storeSession(j); saveState(); return true; });
+  }
+
+  function randPass() {
+    var abc = 'abcdefghijkmnpqrstuvwxyz23456789', s = '';
+    for (var i = 0; i < 10; i++) s += abc.charAt(Math.floor(Math.random() * abc.length));
+    return s;
+  }
+
+  /* مدير بيعمل باسورد جديد لمستخدم: حساب جديد بنفس الاسم + تحديث صف app_users */
+  function resetUserPassword(row) {
+    var u = normUser(row && row.username);
+    if (!u) return Promise.reject(new Error('اسم المستخدم مش واضح'));
+    var pw = randPass();
+    function attempt(n) {
+      var email = u + n + '@abaza.local';
+      return http('/auth/v1/signup', { method: 'POST', anon: true, body: { email: email, password: pw } })
+        .then(function (j) {
+          var id = (j && j.user && j.user.id) || (j && j.id) || '';
+          if (!id) throw new Error('مش قادر أعمل حساب جديد');
+          return { id: id, email: email };
+        })
+        .catch(function (e) {
+          var m = String((e && e.message) || '');
+          if (/already|exists|registered/i.test(m) && n < 30) return attempt(n + 1);
+          if (/signups? not allowed|disabled/i.test(m)) throw new Error('التسجيل مقفول في السيرفر');
+          throw e;
+        });
+    }
+    return attempt(2).then(function (res) {
+      return http('/rest/v1/app_users?id=eq.' + encodeURIComponent(row.id), {
+        method: 'PATCH', prefer: 'return=minimal', body: { id: res.id, email: res.email }
+      }).catch(function () {
+        return http('/rest/v1/app_users?id=eq.' + encodeURIComponent(row.id), { method: 'DELETE', prefer: 'return=minimal' })
+          .then(function () {
+            return http('/rest/v1/app_users', {
+              method: 'POST', prefer: 'return=minimal',
+              body: [{ id: res.id, username: u, email: res.email, role: roleOf(row.role), created_by: (st.session && st.session.user_id) || null }]
+            });
+          });
+      }).then(function () { return { password: pw, username: u, email: res.email }; });
+    });
   }
 
   /* ---------------- تحويل الصفوف ---------------- */
@@ -2601,6 +2741,12 @@ var CORE = (function () {
 
   /* ---------------- الدورة ---------------- */
   var inflight = null;
+  function isPerm(e) {
+    if (!e) return false;
+    if (e.status === 403) return true;
+    return /42501|permission denied|row-level security/i.test(String(e.message || ''));
+  }
+
   function syncNow(manual) {
     if (busy && inflight) return inflight;          /* فيه دورة شغالة — نستناها */
     busy = true; render();
@@ -2629,6 +2775,12 @@ var CORE = (function () {
       return true;
     }).catch(function (e) {
       busy = false;
+      if (isPerm(e)) {
+        st.lastError = 'perm';
+        saveState(); render();
+        APP.toast('مالكش صلاحية تعديل — البيانات محفوظة عندك');
+        return false;
+      }
       st.lastError = (e && e.auth) ? 'auth' : (navigator.onLine ? ((e && e.message) || 'error') : 'offline');
       saveState(); render();
       if (manual) APP.toast(e && e.auth ? 'محتاج تسجّل الدخول تاني' : (navigator.onLine ? 'المزامنة مش راضية تكمل — جرّب تاني' : 'مفيش نت — البيانات محفوظة وهتتزامن لما النت يرجع'));
@@ -2664,7 +2816,7 @@ var CORE = (function () {
     var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     return (d.toDateString() === now.toDateString() ? 'النهاردة ' : (d.getDate() + '/' + (d.getMonth() + 1) + ' ')) + hm;
   }
-  function roleLabel(r) { return r === 'admin' ? 'مدير' : 'مستخدم'; }
+  function roleLabel(r) { var x = roleOf(r); return x === 'admin' ? 'أدمن' : (x === 'viewer' ? 'قراءة فقط' : 'محرر'); }
 
   function updateBanner() {
     var b = document.getElementById('loginBanner');
@@ -2699,6 +2851,7 @@ var CORE = (function () {
         if (m) m.textContent = 'بنسجّل الدخول…';
         signIn(u, p).then(function () {
           APP.toast('تم تسجيل الدخول');
+          APP.refresh();
           return syncNow(true);
         }).catch(function (e) {
           if (btn) btn.disabled = false;
@@ -2715,6 +2868,7 @@ var CORE = (function () {
       if (pass) pass.onkeydown = function (ev) { if (ev.key === 'Enter') go(); };
       var usr = document.getElementById('syncUser');
       if (usr) usr.onkeydown = function (ev) { if (ev.key === 'Enter') { var p2 = document.getElementById('syncPass'); if (p2) p2.focus(); } };
+      renderPwdCard();
       renderUsers();
       return;
     }
@@ -2724,8 +2878,9 @@ var CORE = (function () {
     stEl.style.color = '#0f7b3f';
     var status = busy ? 'بنسجّن…' :
       (st.lastError === 'offline' ? 'مفيش نت — البيانات محفوظة وهتتزامن لما يرجع' :
+        (st.lastError === 'perm' ? 'مالكش صلاحية تعديل — البيانات محفوظة عندك' :
         (st.lastError === 'auth' ? 'محتاج تسجّل الدخول تاني' :
-          (st.lastError ? 'آخر محاولة فشلت: ' + st.lastError : 'آخر مزامنة: ' + whenLabel(st.lastSync))));
+          (st.lastError ? 'آخر محاولة فشلت: ' + st.lastError : 'آخر مزامنة: ' + whenLabel(st.lastSync)))));
     panel.innerHTML =
       '<div class="hint" style="margin-top:8px">' + esc(status) +
       (pending ? ' · فيه ' + pending + ' تغيير مستني يتزامن' : ' · كل حاجة متزامنة') + '</div>' +
@@ -2736,7 +2891,62 @@ var CORE = (function () {
     if (b1) b1.onclick = function () { syncNow(true); };
     var b2 = document.getElementById('syncOutBtn');
     if (b2) b2.onclick = function () { signOut(); APP.toast('خرجت — البيانات على الجهاز زي ما هي'); };
+    renderPwdCard();
     renderUsers();
+  }
+
+  function renderPwdCard() {
+    var card = document.getElementById('pwdCard');
+    if (!card) return;
+    card.classList.toggle('hidden', !st.session);
+    if (!st.session) return;
+    var btn = document.getElementById('cpGo');
+    if (btn && !btn.onclick) btn.onclick = function () {
+      var cur = (document.getElementById('cpCur') || {}).value || '';
+      var nw = (document.getElementById('cpNew') || {}).value || '';
+      var m = document.getElementById('cpMsg');
+      if (m) { m.textContent = 'بنغيّر…'; m.style.color = '#33475b'; }
+      btn.disabled = true;
+      changePassword(cur, nw).then(function () {
+        btn.disabled = false;
+        var c1 = document.getElementById('cpCur'), c2 = document.getElementById('cpNew');
+        if (c1) c1.value = ''; if (c2) c2.value = '';
+        if (m) { m.style.color = '#0f7b3f'; m.textContent = 'تم تغيير كلمة المرور ✓'; }
+        APP.toast('تم تغيير كلمة المرور');
+      }).catch(function (e) {
+        btn.disabled = false;
+        if (m) { m.style.color = '#b42318'; m.textContent = (e && e.message) || 'مش قادر أغيّر كلمة المرور'; }
+      });
+    };
+  }
+
+  function showPwdReveal(username, pw) {
+    var box = document.getElementById('usersBody');
+    if (!box) return;
+    var old = document.getElementById('pwdReveal');
+    if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'pwdReveal';
+    d.className = 'pwdreveal';
+    d.innerHTML = '<div style="font-weight:700;margin-bottom:6px">كلمة المرور الجديدة لـ ' + esc(username) + ':</div>' +
+      '<div class="pwdrow"><code id="pwdVal" dir="ltr">' + esc(pw) + '</code>' +
+      '<button class="btn ghost" id="pwdCopy">انسخ</button></div>' +
+      '<div class="hint">انسخها واديها لصاحب الحساب. مش هتظهر تاني، وكلمة المرور القديمة بقت مش شغالة.</div>';
+    box.insertBefore(d, box.firstChild);
+    var b = document.getElementById('pwdCopy');
+    if (b) b.onclick = function () {
+      var v = pw;
+      var done = function () { b.textContent = 'اتنسخت ✓'; setTimeout(function () { b.textContent = 'انسخ'; }, 2000); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, fallback);
+      else fallback();
+      function fallback() {
+        var el = document.getElementById('pwdVal');
+        if (!el) return;
+        var r = document.createRange(); r.selectNodeContents(el);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        try { document.execCommand('copy'); done(); } catch (e) { APP.toast('انسخها بإيدك من فوق'); }
+      }
+    };
   }
 
   function renderUsers() {
@@ -2753,7 +2963,8 @@ var CORE = (function () {
         return '<tr data-uid="' + esc(u.id) + '">' +
           '<td style="text-align:right;font-weight:700">' + esc(u.username) + (self ? ' <span class="hint">(أنت)</span>' : '') + '</td>' +
           '<td>' + roleLabel(u.role) + '</td>' +
-          '<td class="delcell">' + (self ? '' : '<button class="rowdel" data-del="' + esc(u.id) + '" title="حذف المستخدم">✕</button>') + '</td>' +
+          '<td class="delcell">' + (self ? '' : '<button class="rowpwd" data-pwd="' + esc(u.id) + '" data-name="' + esc(u.username) + '" data-role="' + esc(u.role || 'user') + '">باسورد جديد</button>' +
+            '<button class="rowdel" data-del="' + esc(u.id) + '" title="حذف المستخدم">✕</button>') + '</td>' +
           '</tr>';
       }).join('');
       box.innerHTML =
@@ -2765,7 +2976,7 @@ var CORE = (function () {
         '</div>' +
         '<div class="rowline" style="margin-top:10px;flex-wrap:wrap">' +
         '<select id="nuRole" style="font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;background:#fff">' +
-        '<option value="user">مستخدم</option><option value="admin">مدير</option></select>' +
+        '<option value="viewer" selected>قراءة فقط</option><option value="editor">محرر</option><option value="admin">أدمن</option></select>' +
         '<button class="btn" id="nuAdd">إضافة مستخدم</button>' +
         '<span class="hint" id="nuMsg" style="color:#b42318"></span></div>' +
         '<div class="hint" style="margin-top:8px">المستخدم الجديد يدخل باسم المستخدم وكلمة المرور دي. كل المستخدمين شغالين على نفس البيانات.</div>';
@@ -2774,7 +2985,7 @@ var CORE = (function () {
       if (addBtn) addBtn.onclick = function () {
         var nm = (document.getElementById('nuName') || {}).value || '';
         var pw = (document.getElementById('nuPass') || {}).value || '';
-        var rl = (document.getElementById('nuRole') || {}).value || 'user';
+        var rl = (document.getElementById('nuRole') || {}).value || 'viewer';
         var m = document.getElementById('nuMsg');
         if (m) m.textContent = '';
         addBtn.disabled = true;
@@ -2789,6 +3000,21 @@ var CORE = (function () {
       };
       var rowsEl = document.getElementById('usersRows');
       if (rowsEl) rowsEl.onclick = function (ev) {
+        var pb = ev.target.closest('[data-pwd]');
+        if (pb) {
+          var row = { id: pb.getAttribute('data-pwd'), username: pb.getAttribute('data-name'), role: pb.getAttribute('data-role') };
+          if (!confirm('باسورد جديد لـ ' + row.username + '؟ كلمة المرور القديمة هتبطل تشتغل.')) return;
+          pb.disabled = true;
+          resetUserPassword(row).then(function (r) {
+            APP.toast('تم عمل باسورد جديد');
+            renderUsers();
+            setTimeout(function () { showPwdReveal(r.username, r.password); }, 200);
+          }).catch(function (e) {
+            pb.disabled = false;
+            APP.toast((e && e.message) || 'مش قادر أعمل باسورد جديد');
+          });
+          return;
+        }
         var b = ev.target.closest('[data-del]');
         if (!b) return;
         var id = b.getAttribute('data-del');
@@ -2818,15 +3044,19 @@ var CORE = (function () {
     signIn: signIn,
     signOut: signOut,
     isAdmin: isAdmin,
+    canEdit: canEdit,
+    role: myRole,
     addUser: addUser,
     removeUser: removeUser,
+    changePassword: changePassword,
+    resetUserPassword: resetUserPassword,
     onTab: function () { updateBanner(); },
     get state() { return st; }
   };
 
   updateBanner();
   if (st.session) {
-    if (!st.session.role) loadRole().then(function () { render(); updateBanner(); });
+    if (!st.session.role) loadRole().then(function () { render(); updateBanner(); APP.refresh(); });
     setTimeout(function () { syncNow(false); }, 1500);
   }
   var bootTries = 0;
