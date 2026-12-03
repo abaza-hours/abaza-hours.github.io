@@ -2,9 +2,18 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5751">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ساعات الفنيين">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="0110b1a7bd68">
+<meta name="abaza-build" content="d93813187e9c">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -138,6 +147,54 @@ footer{color:#8b98a7;font-size:11.5px;text-align:center;padding:18px 0 26px}
   .att-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }
 @media (max-width:640px){.brand h1{font-size:15.5px}.tab{padding:7px 13px;font-size:13px}.card{padding:12px}.stat .v{font-size:17px}}
+/* ---- حالة التعديل ---- */
+.btn.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.btn.on:hover{background:#8f4207;border-color:#8f4207}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.needtech{color:var(--amber);font-weight:700}
+tr.ro td{color:#243545}
+tr.ro td.c-tech{font-weight:700}
+tr.ro td.c-job{font-weight:700;color:#0b5751}
+tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);margin-inline-start:4px}
+
+/* ---- شاشة الموبايل: كارت لكل صف بدل الجدول العريض ---- */
+@media (max-width:620px){
+  #entryTable tbody tr{display:grid;grid-template-columns:repeat(10,1fr);gap:7px 8px;padding:10px 12px;margin:10px 0;
+    position:relative;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+  #entryTable tbody tr:hover{background:#fff}
+  #entryTable tbody td{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:0;border:0;min-height:0;text-align:right}
+  #entryTable tbody td:before{content:attr(data-label);font-size:10.5px;line-height:1.25;color:var(--muted);font-weight:600}
+  #entryTable tbody td input,#entryTable tbody td select{width:100%;max-width:none;height:36px;font-size:16px;padding:0 8px;border-radius:9px}
+  #entryTable tbody td.rownum{display:none}
+  #entryTable tbody td.delcell{position:absolute;top:4px;left:4px;padding:0;min-height:0;display:block}
+  #entryTable tfoot{display:none}
+  .c-tech{grid-column:span 6;order:1}
+  .c-job{grid-column:span 4;order:2}
+  .c-labor{grid-column:span 2;order:3}
+  .c-rate{grid-column:span 2;order:4}
+  .c-actual{grid-column:span 2;order:5}
+  .c-std{grid-column:span 2;order:6}
+  .c-diff{grid-column:span 2;order:7}
+  .c-start{grid-column:span 5;order:8}
+  .c-end{grid-column:span 5;order:9}
+  .c-note{grid-column:span 10;order:10}
+  .c-tech:before,.c-job:before{display:none}
+  #entryTable tbody tr:not(.ro) td.c-job{padding-left:26px}
+  #entryTable tbody tr.ro td.c-start:empty,#entryTable tbody tr.ro td.c-end:empty,
+  #entryTable tbody tr.ro td.c-note:empty{display:none}
+  #entryTable tbody tr.ro{padding:9px 12px;gap:6px 8px}
+  #entryTable tbody tr.ro td{justify-content:flex-start}
+  #entryTable tbody tr.ro .c-tech{font-size:15px;color:#0f2b33;align-self:center}
+  #entryTable tbody tr.ro .c-job{text-align:left;align-self:center;font-size:14px}
+  #entryTable tbody tr.ro .c-labor,#entryTable tbody tr.ro .c-rate,#entryTable tbody tr.ro .c-actual,
+  #entryTable tbody tr.ro .c-std,#entryTable tbody tr.ro .c-diff{font-variant-numeric:tabular-nums}
+  #entryTable tbody tr.ro .c-note{color:#44566c;font-size:12.5px}
+}
+@supports(padding:env(safe-area-inset-top)){
+  .topbar{padding-top:calc(14px + env(safe-area-inset-top))}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .snack{bottom:calc(18px + env(safe-area-inset-bottom))}
+}
 @media print{
   body{background:#fff}
   .topbar,.tabs,.noprint,footer,.snack{display:none !important}
@@ -184,6 +241,7 @@ footer{color:#8b98a7;font-size:11.5px;text-align:center;padding:18px 0 26px}
           <span class="dayname" id="dayName"></span>
           <button class="btn ghost sm" id="nextDay" title="اليوم التالي">التالي ›</button>
           <button class="btn ghost sm" id="todayBtn">النهاردة</button>
+          <button class="btn sm" id="editToggle">تعديل</button>
         </div>
         <div class="saved" id="savedTag"></div>
       </div>
@@ -212,11 +270,13 @@ footer{color:#8b98a7;font-size:11.5px;text-align:center;padding:18px 0 26px}
           <tfoot id="entryFoot"></tfoot>
         </table>
       </div>
+      <div class="hint" id="unassignedHint" style="display:none;margin-top:8px;color:#b45309"></div>
 
       <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;align-items:center">
         <button class="btn" id="addRow">＋ إضافة صف</button>
         <button class="btn ghost" id="exportDayBtn">تصدير الشيت (نفس ملفك)</button>
-        <span class="hint">القياسي = المصنعية ÷ سعر الساعة &nbsp;·&nbsp; لو كتبت وقت البدء والانتهاء الفعلي بيتحسب لوحده</span>
+        <span class="hint" id="lockHint">الجدول مقفول — دوس «تعديل» فوق عشان تغيّر أي خانة</span>
+        <span class="hint" id="editHint" style="display:none">القياسي = المصنعية ÷ سعر الساعة &nbsp;·&nbsp; لو كتبت وقت البدء والانتهاء الفعلي بيتحسب لوحده</span>
       </div>
     </div>
 
@@ -1296,6 +1356,13 @@ var CORE = (function () {
 
       var techs = (db.techs || []).filter(function (t) { return !t.deleted; });
       if (techs.length > 14) warn.extra = techs.slice(14).map(function (t) { return t.name; });
+      var noTech = 0;
+      (db.entries || []).forEach(function (e) {
+        if (e.deleted) return;
+        if (String(e.date || '').slice(0, 7) !== month) return;
+        if (!e.techId) noTech++;
+      });
+      if (noTech) warn.noTech = noTech;
       var used = {};
       var nDays = daysInMonth(month);
 
@@ -1430,7 +1497,7 @@ var CORE = (function () {
   window.ABAZA_CONFIG = CONFIG;
   var SEED = {"techs": [{"id": "t1", "name": "محمود فاروق", "tag": "ك", "type": "كهرباء", "active": true}, {"id": "t2", "name": "أحمد جمال", "tag": "ك", "type": "كهرباء", "active": true}, {"id": "t3", "name": "ابراهيم محمد", "tag": "", "type": "", "active": true}, {"id": "t4", "name": "رجب سعيد", "tag": "", "type": "", "active": true}, {"id": "t5", "name": "أحمد منعم", "tag": "", "type": "", "active": true}, {"id": "t6", "name": "مصطفى أحمد", "tag": "", "type": "", "active": true}, {"id": "t7", "name": "مينا ابراهيم", "tag": "", "type": "", "active": true}, {"id": "t8", "name": "عواد فؤاد", "tag": "", "type": "", "active": true}, {"id": "t9", "name": "إيهاب أحمد", "tag": "", "type": "", "active": true}, {"id": "t10", "name": "كريم صلاح", "tag": "", "type": "ميكانيكا وعفشة", "active": true}, {"id": "t11", "name": "خلف", "tag": "س", "type": "", "active": true}, {"id": "t12", "name": "مدحت", "tag": "س", "type": "", "active": true}, {"id": "t13", "name": "إسلام", "tag": "س", "type": "", "active": true}, {"id": "t14", "name": "كرم", "tag": "س", "type": "", "active": true}], "entries": [{"id": "e1", "date": "2026-12-01", "techId": "t1", "job": "518960", "labor": 0, "rate": null, "start": "", "end": "", "actual": 1.0, "stdOverride": 1.0, "note": "ض.م.مينا"}, {"id": "e2", "date": "2026-12-01", "techId": "t2", "job": "e27219", "labor": 450.0, "rate": 535.3, "start": "", "end": "", "actual": 0.2, "stdOverride": null, "note": ""}, {"id": "e3", "date": "2026-12-01", "techId": "t2", "job": "m27221", "labor": 600.0, "rate": 535.3, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}, {"id": "e4", "date": "2026-12-01", "techId": "t2", "job": "e27226", "labor": 450.0, "rate": 650.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e5", "date": "2026-12-01", "techId": "t2", "job": "E27223", "labor": 500.0, "rate": 800.0, "start": "", "end": "", "actual": 0.4, "stdOverride": null, "note": ""}, {"id": "e6", "date": "2026-12-01", "techId": "t2", "job": "E27223", "labor": 120.0, "rate": 800.0, "start": "", "end": "", "actual": 0.2, "stdOverride": null, "note": ""}, {"id": "e7", "date": "2026-12-01", "techId": "t2", "job": "M27226", "labor": 1690.0, "rate": 650.0, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e8", "date": "2026-12-01", "techId": "t2", "job": "E27231", "labor": 250.0, "rate": 250.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e9", "date": "2026-12-01", "techId": "t2", "job": "M27244", "labor": 800.0, "rate": null, "start": "", "end": "", "actual": 0.8, "stdOverride": 1.0, "note": ""}, {"id": "e10", "date": "2026-12-01", "techId": "t3", "job": "27219", "labor": 1156.0, "rate": 535.3, "start": "", "end": "", "actual": 0.6, "stdOverride": null, "note": ""}, {"id": "e11", "date": "2026-12-01", "techId": "t3", "job": "BP27225", "labor": 1000.0, "rate": 535.3, "start": "", "end": "", "actual": 0.3, "stdOverride": null, "note": ""}, {"id": "e12", "date": "2026-12-01", "techId": "t3", "job": "27223", "labor": 1400.0, "rate": 800.0, "start": "", "end": "", "actual": 0.6, "stdOverride": null, "note": ""}, {"id": "e13", "date": "2026-12-01", "techId": "t3", "job": "R27225", "labor": 0, "rate": null, "start": "", "end": "", "actual": null, "stdOverride": null, "note": ""}, {"id": "e14", "date": "2026-12-01", "techId": "t3", "job": "27231", "labor": 1050.0, "rate": 350.0, "start": "", "end": "", "actual": 1.0, "stdOverride": null, "note": ""}, {"id": "e15", "date": "2026-12-01", "techId": "t3", "job": "27240", "labor": 447.0, "rate": null, "start": "", "end": "", "actual": 0.8, "stdOverride": 0.8, "note": ""}, {"id": "e16", "date": "2026-12-01", "techId": "t6", "job": "27222", "labor": 875.0, "rate": 521.3, "start": "", "end": "", "actual": 1.0, "stdOverride": null, "note": ""}, {"id": "e17", "date": "2026-12-01", "techId": "t6", "job": "21227", "labor": 1146.0, "rate": 521.3, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e18", "date": "2026-12-01", "techId": "t6", "job": "27229", "labor": 1060.0, "rate": 530.0, "start": "", "end": "", "actual": 0.9, "stdOverride": null, "note": ""}, {"id": "e19", "date": "2026-12-01", "techId": "t6", "job": "27224", "labor": 500.0, "rate": 460.0, "start": "", "end": "", "actual": 0.8, "stdOverride": null, "note": ""}, {"id": "e20", "date": "2026-12-01", "techId": "t6", "job": "27237", "labor": 725.0, "rate": null, "start": "", "end": "", "actual": 0.4, "stdOverride": 1.0, "note": ""}, {"id": "e21", "date": "2026-12-01", "techId": "t6", "job": "27218", "labor": 500.0, "rate": 561.0, "start": "", "end": "", "actual": null, "stdOverride": null, "note": ""}, {"id": "e22", "date": "2026-12-01", "techId": "t7", "job": "BP26489", "labor": 1500.0, "rate": 561.0, "start": "", "end": "", "actual": 2.2, "stdOverride": null, "note": ""}, {"id": "e23", "date": "2026-12-01", "techId": "t7", "job": "27232", "labor": 447.0, "rate": 561.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e24", "date": "2026-12-01", "techId": "t7", "job": "27233", "labor": 1200.0, "rate": 500.0, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}, {"id": "e25", "date": "2026-12-01", "techId": "t7", "job": "27239", "labor": 1430.0, "rate": 650.0, "start": "", "end": "", "actual": 1.1, "stdOverride": null, "note": ""}, {"id": "e26", "date": "2026-12-01", "techId": "t8", "job": "T26947", "labor": 0, "rate": null, "start": "", "end": "", "actual": 4.0, "stdOverride": null, "note": ""}, {"id": "e27", "date": "2026-12-01", "techId": "t8", "job": "27241", "labor": 700.0, "rate": 350.0, "start": "", "end": "", "actual": 0.8, "stdOverride": null, "note": ""}, {"id": "e28", "date": "2026-12-01", "techId": "t8", "job": "27228", "labor": 725.0, "rate": null, "start": "", "end": "", "actual": 1.1, "stdOverride": 1.0, "note": ""}, {"id": "e29", "date": "2026-12-01", "techId": "t8", "job": "27231", "labor": 0, "rate": null, "start": "", "end": "", "actual": 0.15, "stdOverride": 0.15, "note": "ض.م.مينا"}, {"id": "e30", "date": "2026-12-01", "techId": "t10", "job": "27220", "labor": 1440.0, "rate": 800.0, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e31", "date": "2026-12-01", "techId": "t10", "job": "27230", "labor": 1156.0, "rate": 535.3, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e32", "date": "2026-12-01", "techId": "t10", "job": "253", "labor": 0.0, "rate": null, "start": "", "end": "", "actual": 1.0, "stdOverride": 1.0, "note": ""}, {"id": "e33", "date": "2026-12-01", "techId": "t10", "job": "27216", "labor": 1365.0, "rate": 535.3, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}], "attendance": {"2026-12-01": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 0.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-02": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-03": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-04": {"t1": 0.0, "t2": 4.5, "t3": 4.5, "t4": 0.0, "t5": 4.5, "t6": 4.5, "t7": 4.5, "t8": 4.5, "t9": 0.0, "t10": 4.5, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-05": {"t1": 0.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}}, "rates": [250.0, 350.0, 460.0, 500.0, 521.3, 530.0, 535.3, 561.0, 650.0, 800.0]};
   var db = null;
-  var ui = { tab: 'day', date: C.todayISO(), month: C.todayISO().slice(0, 7), focus: null };
+  var ui = { tab: 'day', date: C.todayISO(), month: C.todayISO().slice(0, 7), focus: null, edit: false };
   var saveTimer = null;
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -1579,7 +1646,7 @@ var CORE = (function () {
   }
   function techOptions(sel, includeId) {
     var list = db.techs.filter(function (t) { return !t.deleted && (t.active || t.id === includeId); });
-    return list.map(function (t) {
+    return '<option value=""' + (!sel ? ' selected' : '') + '>اختر الفني</option>' + list.map(function (t) {
       return '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + (t.tag ? ' (' + esc(t.tag) + ')' : '') + '</option>';
     }).join('');
   }
@@ -1613,29 +1680,67 @@ var CORE = (function () {
       statBox('كفاءة اليوم', T.act > 0 ? C.pct(T.std / T.act) : '—');
 
     var body = $('#entryBody');
+    var lock = !ui.edit;
+    var RO = lock ? ' readonly' : '';
     if (!cd.entries.length) {
-      body.innerHTML = '<tr><td colspan="12"><div class="empty">مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل</div></td></tr>';
+      body.innerHTML = '<tr><td colspan="12"><div class="empty">' +
+        (lock ? 'مفيش أوامر شغل مسجلة في اليوم ده — دوس «تعديل» عشان تضيف' : 'مفيش أوامر شغل مسجلة في اليوم ده — اضغط «إضافة صف» وابدأ التسجيل') +
+        '</div></td></tr>';
     } else {
       body.innerHTML = cd.entries.map(function (e, i) {
         var act = C.entryActual(e), std = C.entryStd(e), diff = std - act;
         var hasTimes = !!(e.start && e.end);
         var ov = C.isOverride(e);
+        if (lock) {
+          var tt = e.techId ? C.techById(db, e.techId) : null;
+          var tName = e.techId ? (tt && tt.name && tt.name !== '—' ? tt.name : '—') : '<span class="needtech">اختر الفني</span>';
+          var numTxt = function (v, d) { return (v === '' || v === null || v === undefined) ? '—' : C.fmt(v, d); };
+          return '<tr data-id="' + e.id + '" class="ro">' +
+            '<td class="rownum">' + (i + 1) + '</td>' +
+            '<td class="c-tech" data-label="الفني">' + tName + '</td>' +
+            '<td class="c-job" data-label="أمر الشغل">' + (e.job ? esc(e.job) : '—') + '</td>' +
+            '<td class="c-labor" data-label="المصنعية">' + numTxt(e.labor, 0) + '</td>' +
+            '<td class="c-rate" data-label="سعر الساعة">' + numTxt(e.rate, 2) + '</td>' +
+            '<td class="c-start" data-label="من">' + (e.start ? esc(e.start) : '') + '</td>' +
+            '<td class="c-end" data-label="إلى">' + (e.end ? esc(e.end) : '') + '</td>' +
+            '<td class="c-actual" data-label="الفعلي (س)">' + C.fmt(act) + '</td>' +
+            '<td class="c-std" data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '">' + C.fmt(std) + (ov ? '<span class="over">معدّل</span>' : '') + '</span></td>' +
+            '<td class="c-diff" data-label="الفرق"><span class="calc diff ' + (diff >= 0 ? '' : 'warn') + '">' + (diff >= 0 ? '+' : '') + C.fmt(diff) + '</span></td>' +
+            '<td class="c-note" data-label="ملاحظة">' + (e.note ? esc(e.note) : '') + '</td>' +
+            '<td class="delcell"></td>' +
+            '</tr>';
+        }
         return '<tr data-id="' + e.id + '">' +
           '<td class="rownum">' + (i + 1) + '</td>' +
-          '<td data-label="الفني"><select class="tech" data-f="techId">' + techOptions(e.techId, e.techId) + '</select></td>' +
-          '<td data-label="أمر الشغل"><input class="job" data-f="job" value="' + esc(e.job) + '" placeholder="رقم أمر الشغل"></td>' +
-          '<td data-label="المصنعية"><input class="labor" type="number" step="0.01" min="0" data-f="labor" value="' + (e.labor === null || e.labor === '' ? '' : e.labor) + '"></td>' +
-          '<td data-label="سعر الساعة"><input class="rate" type="number" step="0.01" min="0" list="ratesList" data-f="rate" value="' + (e.rate === null || e.rate === '' ? '' : e.rate) + '"></td>' +
-          '<td data-label="من"><input type="time" data-f="start" value="' + esc(e.start || '') + '"></td>' +
-          '<td data-label="إلى"><input type="time" data-f="end" value="' + esc(e.end || '') + '"></td>' +
-          '<td data-label="الفعلي (س)"><input class="act" type="number" step="0.01" min="0" data-f="actual" value="' + (e.actual === null || e.actual === '' ? '' : e.actual) + '"' + (hasTimes ? ' disabled title="بيتحسب من وقت البدء والانتهاء"' : '') + '></td>' +
-          '<td data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '" data-act="std" title="اضغط لتعديل القياسي يدويًا">' + C.fmt(std) + (ov ? '<span class="over">معدّل يدوي</span>' : '') + '</span></td>' +
-          '<td data-label="الفرق"><span class="calc diff ' + (diff >= 0 ? '' : 'warn') + '">' + (diff >= 0 ? '+' : '') + C.fmt(diff) + '</span></td>' +
-          '<td data-label="ملاحظة"><input class="note" data-f="note" value="' + esc(e.note || '') + '" placeholder="—"></td>' +
-          '<td class="delcell"><button class="rowdel" data-act="del" title="حذف الصف">✕</button></td>' +
+          '<td class="c-tech" data-label="الفني"><select class="tech" data-f="techId"' + (lock ? ' disabled' : '') + '>' + techOptions(e.techId, e.techId) + '</select></td>' +
+          '<td class="c-job" data-label="أمر الشغل"><input class="job" data-f="job" value="' + esc(e.job) + '" placeholder="رقم أمر الشغل"' + RO + '></td>' +
+          '<td class="c-labor" data-label="المصنعية"><input class="labor" type="number" step="0.01" min="0" data-f="labor" value="' + (e.labor === null || e.labor === '' ? '' : e.labor) + '"' + RO + '></td>' +
+          '<td class="c-rate" data-label="سعر الساعة"><input class="rate" type="number" step="0.01" min="0" list="ratesList" data-f="rate" value="' + (e.rate === null || e.rate === '' ? '' : e.rate) + '"' + RO + '></td>' +
+          '<td class="c-start" data-label="من"><input type="time" data-f="start" value="' + esc(e.start || '') + '"' + RO + '></td>' +
+          '<td class="c-end" data-label="إلى"><input type="time" data-f="end" value="' + esc(e.end || '') + '"' + RO + '></td>' +
+          '<td class="c-actual" data-label="الفعلي (س)"><input class="act" type="number" step="0.01" min="0" data-f="actual" value="' + (e.actual === null || e.actual === '' ? '' : e.actual) + '"' + (hasTimes ? ' disabled title="بيتحسب من وقت البدء والانتهاء"' : RO) + '></td>' +
+          '<td class="c-std" data-label="القياسي (س)"><span class="calc std' + (ov ? ' warn' : '') + '"' + (lock ? '' : ' data-act="std" title="اضغط لتعديل القياسي يدويًا"') + '>' + C.fmt(std) + (ov ? '<span class="over">معدّل يدوي</span>' : '') + '</span></td>' +
+          '<td class="c-diff" data-label="الفرق"><span class="calc diff ' + (diff >= 0 ? '' : 'warn') + '">' + (diff >= 0 ? '+' : '') + C.fmt(diff) + '</span></td>' +
+          '<td class="c-note" data-label="ملاحظة"><input class="note" data-f="note" value="' + esc(e.note || '') + '" placeholder="—"' + RO + '></td>' +
+          (lock ? '<td class="delcell"></td>' : '<td class="delcell"><button class="rowdel" data-act="del" title="حذف الصف">✕</button></td>') +
           '</tr>';
       }).join('');
     }
+    var noTech = cd.entries.filter(function (e) { return !e.techId; }).length;
+    var uh = $('#unassignedHint');
+    if (uh) {
+      uh.style.display = noTech ? '' : 'none';
+      uh.textContent = noTech ? ('فيه ' + noTech + ' صف من غير فني — اختار الفني عشان الصف يظهر في الشيت') : '';
+    }
+    if ($('#editToggle')) {
+      $('#editToggle').textContent = ui.edit ? 'قفل التعديل' : 'تعديل';
+      $('#editToggle').className = 'btn sm' + (ui.edit ? ' on' : '');
+    }
+    if ($('#addRow')) $('#addRow').disabled = lock;
+    if ($('#attAll8')) $('#attAll8').disabled = lock;
+    if ($('#attAll0')) $('#attAll0').disabled = lock;
+    if ($('#lockHint')) $('#lockHint').style.display = lock ? '' : 'none';
+    if ($('#editHint')) $('#editHint').style.display = lock ? 'none' : '';
 
     var perTech = activeTechs().map(function (t) {
       var r = cd.techs[t.id]; if (!r) return '';
@@ -1657,7 +1762,7 @@ var CORE = (function () {
       var val = (v === undefined || v === null) ? '' : v;
       return '<div class="att-item' + (C.num(val) === 0 ? ' zero' : '') + '" data-tech="' + t.id + '">' +
         '<span class="nm">' + esc(t.name) + tagHTML(t) + '</span>' +
-        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '">' +
+        '<input type="number" step="0.5" min="0" max="24" data-att="' + t.id + '" value="' + val + '"' + (ui.edit ? '' : ' readonly') + '>' +
         '</div>';
     }).join('');
     var attTechs = activeTechs().filter(function (t) { return C.num(atts[t.id]) > 0; }).length;
@@ -1688,6 +1793,7 @@ var CORE = (function () {
       actIn.disabled = true; actIn.title = 'بيتحسب من وقت البدء والانتهاء';
     } else {
       actIn.disabled = false; actIn.title = '';
+      if (!ui.edit) actIn.setAttribute('readonly', 'readonly'); else actIn.removeAttribute('readonly');
     }
   }
   function refreshDayTotals() {
@@ -1715,10 +1821,10 @@ var CORE = (function () {
   }
 
   function addRow() {
+    if (!ui.edit) return;
     var last = db.entries.filter(function (e) { return e.date === ui.date; }).slice(-1)[0];
-    var t = activeTechs()[0];
     var e = {
-      id: uid('e'), date: ui.date, techId: last ? last.techId : (t ? t.id : ''),
+      id: uid('e'), date: ui.date, techId: '',
       job: '', labor: '', rate: last && last.rate ? last.rate : '', start: '', end: '',
       actual: '', stdOverride: null, note: '', updatedAt: nowISO(), deleted: false
     };
@@ -1839,6 +1945,7 @@ var CORE = (function () {
   /* ================= tabs ================= */
   function setTab(t) {
     ui.tab = t;
+    ui.edit = false;
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
     $('#view-day').classList.toggle('hidden', t !== 'day');
     $('#view-month').classList.toggle('hidden', t !== 'month');
@@ -1870,6 +1977,9 @@ var CORE = (function () {
       if (res.warn && res.warn.extra && res.warn.extra.length) {
         msg += ' · تنبيه: ' + res.warn.extra.join('، ') + ' مش ليهم مكان في الشيت (القالب فيه 14 فني)';
       }
+      if (res.warn && res.warn.noTech) {
+        msg += ' · تنبيه: ' + res.warn.noTech + ' صف من غير فني مش هيظهر في الشيت';
+      }
       toast(msg);
     }).catch(function (err) {
       console.error(err);
@@ -1884,14 +1994,20 @@ var CORE = (function () {
     });
 
     /* --- day --- */
-    $('#dayDate').addEventListener('change', function () { ui.date = this.value || C.todayISO(); renderDay(); });
-    $('#prevDay').addEventListener('click', function () { ui.date = C.addDays(ui.date, -1); renderDay(); });
-    $('#nextDay').addEventListener('click', function () { ui.date = C.addDays(ui.date, 1); renderDay(); });
-    $('#todayBtn').addEventListener('click', function () { ui.date = C.todayISO(); ui.month = ui.date.slice(0, 7); renderDay(); });
+    $('#dayDate').addEventListener('change', function () { ui.edit = false; ui.date = this.value || C.todayISO(); renderDay(); });
+    $('#prevDay').addEventListener('click', function () { ui.edit = false; ui.date = C.addDays(ui.date, -1); renderDay(); });
+    $('#nextDay').addEventListener('click', function () { ui.edit = false; ui.date = C.addDays(ui.date, 1); renderDay(); });
+    $('#todayBtn').addEventListener('click', function () { ui.edit = false; ui.date = C.todayISO(); ui.month = ui.date.slice(0, 7); renderDay(); });
+    $('#editToggle').addEventListener('click', function () {
+      ui.edit = !ui.edit;
+      if (!ui.edit) { save(); toast('اتقفل التعديل'); }
+      renderDay();
+    });
     $('#addRow').addEventListener('click', addRow);
     $('#exportDayBtn').addEventListener('click', doExport);
 
     $('#entryBody').addEventListener('input', function (ev) {
+      if (!ui.edit) return;
       var el = ev.target, tr = el.closest('tr[data-id]');
       if (!tr) return;
       var e = entryRow(tr); if (!e) return;
@@ -1905,6 +2021,7 @@ var CORE = (function () {
       refreshRow(tr, e); refreshDayTotals(); saveSoon();
     });
     $('#entryBody').addEventListener('change', function (ev) {
+      if (!ui.edit) return;
       var el = ev.target;
       if (el.tagName === 'SELECT' && el.getAttribute('data-f') === 'techId') {
         var tr = el.closest('tr[data-id]'), e = entryRow(tr);
@@ -1912,6 +2029,7 @@ var CORE = (function () {
       }
     });
     $('#entryBody').addEventListener('click', function (ev) {
+      if (!ui.edit) return;
       var tr = ev.target.closest('tr[data-id]'); if (!tr) return;
       var e = entryRow(tr); if (!e) return;
       if (ev.target.closest('[data-act="del"]')) {
@@ -1941,6 +2059,7 @@ var CORE = (function () {
     });
 
     $('#attGrid').addEventListener('input', function (ev) {
+      if (!ui.edit) return;
       var el = ev.target;
       if (!el.getAttribute('data-att')) return;
       var id = el.getAttribute('data-att');
@@ -1948,10 +2067,12 @@ var CORE = (function () {
       refreshDayTotals(); saveSoon();
     });
     $('#attAll8').addEventListener('click', function () {
+      if (!ui.edit) return;
       activeTechs().forEach(function (t) { setAtt(ui.date, t.id, 8); });
       save(); renderDay();
     });
     $('#attAll0').addEventListener('click', function () {
+      if (!ui.edit) return;
       activeTechs().forEach(function (t) { setAtt(ui.date, t.id, 0); });
       save(); renderDay();
     });
