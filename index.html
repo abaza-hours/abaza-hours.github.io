@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="0e4f795f9087">
+<meta name="abaza-build" content="16840fef3af5">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -85,6 +85,17 @@ td input.note{min-width:110px;text-align:right}
 .calc{font-weight:600;color:#0b5751;background:#f6fbfa;border-radius:7px;padding:5px 4px;display:block;font-variant-numeric:tabular-nums}
 .calc.warn{color:var(--amber);background:var(--amber-l)}
 .calc.muted{color:#98a6b5;background:transparent;font-weight:500}
+.tbox{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}
+.tbhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.tbname{font-weight:800;font-size:14px;color:#0b3a35}
+.tbatt{font-size:12px;color:#5b6b7c;background:#eef4f2;border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.tbcols,.tbrow,.tbtot{display:grid;grid-template-columns:1fr 74px 74px;gap:6px;align-items:center}
+.tbcols{font-size:11.5px;color:#7a8a99;padding:2px 0;border-bottom:1px solid var(--line)}
+.tbcols span:not(:first-child),.tbrow .tbn,.tbtot span:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.tbrow{font-size:13px;padding:3px 0;border-bottom:1px dashed #eef1f4}
+.tbrow .tbjob{font-weight:600;font-variant-numeric:tabular-nums}
+.tbtot{border-top:1.5px solid var(--line2);margin-top:4px;padding-top:5px;font-weight:800;font-size:13px}
+.tbtot span:first-child{color:#0b5751}
 .rowedit{border:1px solid var(--line2);background:#fff;color:#33475b;cursor:pointer;font-size:13px;padding:2px 7px;border-radius:7px;margin-inline-end:4px;line-height:1.5}
 .rowedit:hover{background:#eef4f2;color:#0b5751;border-color:#b9d5c4}
 .rowedit.on{background:#e8f4ec;color:#0f7b3f;border-color:#b9d5c4}
@@ -338,6 +349,14 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
         </div>
       </div>
       <div class="att-grid" id="attGrid"></div>
+    </div>
+
+    <div class="card" id="techBreakCard">
+      <div class="card-h">
+        <h2><span class="dot"></span>تفصيل الفنيين</h2>
+        <span class="hint">كل فني حضوره فوق الصفر — أوامر الشغل وساعاته</span>
+      </div>
+      <div id="techBreak"></div>
     </div>
   </section>
 
@@ -1805,6 +1824,35 @@ var CORE = (function () {
   }
 
   /* ================= DAY ================= */
+  function renderTechBreak() {
+    var box = $('#techBreak');
+    if (!box) return;
+    var cd = C.computeDay(db, ui.date);
+    var rows = Object.keys(cd.techs).map(function (k) { return cd.techs[k]; })
+      .filter(function (r) { return C.num(r.att) > 0; });
+    if (!rows.length) {
+      box.innerHTML = '<div class="hint">مفيش فنيين بحضور في اليوم ده.</div>';
+      return;
+    }
+    box.innerHTML = rows.map(function (r) {
+      var lines = r.list.map(function (e) {
+        return '<div class="tbrow">' +
+          '<span class="tbjob">' + (e.job ? esc(e.job) : '—') + '</span>' +
+          '<span class="tbn">' + C.fmt(C.entryActual(e)) + '</span>' +
+          '<span class="tbn">' + C.fmt(C.entryStd(e)) + '</span>' +
+          '</div>';
+      }).join('');
+      return '<div class="tbox" data-tech="' + esc(r.tech.id) + '">' +
+        '<div class="tbhead"><span class="tbname">' + esc(r.tech.name) + tagHTML(r.tech) + '</span>' +
+        '<span class="tbatt">حضور ' + C.fmt(r.att) + ' س</span></div>' +
+        (lines
+          ? '<div class="tbcols"><span>أمر الشغل</span><span>الفعلي (س)</span><span>المباعة (س)</span></div>' + lines
+          : '<div class="hint" style="margin:6px 0 2px">مفيش أوامر شغل مسجلة عليه في اليوم ده</div>') +
+        '<div class="tbtot"><span>الإجمالي</span><span>' + C.fmt(r.act) + '</span><span>' + C.fmt(r.std) + '</span></div>' +
+        '</div>';
+    }).join('');
+  }
+
   function renderDay() {
     if (document.body.classList.contains('gated')) return;
     $('#dayDate').value = ui.date;
@@ -1921,6 +1969,7 @@ var CORE = (function () {
     $('#seedNoteText').innerHTML = 'البيانات اللي في البرنامج هي نفس اللي كانت في شيتك: أوامر شغل 1 ديسمبر + حضور 1–3 ديسمبر. كمّل من النهاردة عادي. ' +
       '<a href="#" id="seedClose" style="color:#0b5751;font-weight:700">تمام، فهمت</a>';
     $('#savedTag').innerHTML = db.savedAt ? '<b>✓ محفوظ</b>' : '';
+    renderTechBreak();
   }
 
   function entryRow(tr) {
@@ -1968,6 +2017,7 @@ var CORE = (function () {
       var id = el.getAttribute('data-tech');
       el.classList.toggle('zero', C.num(atts[id]) === 0);
     });
+    renderTechBreak();
   }
 
   function addRow() {
