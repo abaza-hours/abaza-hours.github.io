@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="d93813187e9c">
+<meta name="abaza-build" content="3215eac30b6c">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -229,6 +229,10 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
 
   <!-- ============ DAY ============ -->
   <section id="view-day">
+    <div id="loginBanner" class="hidden" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--amber-l);border:1px solid #f0d9b5;color:#8a4b09;font-size:12.5px;padding:9px 13px;border-radius:10px;margin-bottom:14px;line-height:1.7">
+      <span>مش مسجّل دخول — البيانات على الجهاز ده لوحده ومش بتتزامن مع الأجهزة التانية.</span>
+      <button class="btn sm" id="loginBannerBtn" style="margin-inline-start:auto">تسجيل الدخول</button>
+    </div>
     <div class="seednote" id="seedNote" style="display:none">
       <span id="seedNoteText"></span>
     </div>
@@ -425,6 +429,11 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
           فلما نوصّل قاعدة البيانات مش هيحتاج نعيد بناء حاجة.
         </div>
       </div>
+    </div>
+
+    <div class="card hidden" id="usersCard">
+      <div class="card-h"><h2><span class="dot"></span>المستخدمون</h2></div>
+      <div id="usersBody"></div>
     </div>
 
     <div class="card">
@@ -1428,8 +1437,8 @@ var CORE = (function () {
             else if (lab > 0 && rate > 0) std = { f: colName(bl.c0) + rowN + '/' + rate, v: round(entryStd(e), 6) };
             else if (entryStd(e) > 0) std = round(entryStd(e), 4);
             if (!(act > 0)) act = (cellNum(sheet, rowN, bl.c0 + 2) === 0) ? 0 : null;
-            var jv = String(e.job == null ? '' : e.job).trim();
-            job = /^[0-9]+$/.test(jv) ? Number(jv) : (jv || null);
+            var jraw = String(e.job == null ? '' : e.job), jv = jraw.trim();
+            job = /^[0-9]+$/.test(jv) ? Number(jv) : (jv === '' ? null : jraw);
             setCell(sheet, rowN, bl.c0, labor);
             setCell(sheet, rowN, bl.c0 + 1, std);
             setCell(sheet, rowN, bl.c0 + 2, act);
@@ -1495,7 +1504,7 @@ var CORE = (function () {
     tablePrefix: ''
   };
   window.ABAZA_CONFIG = CONFIG;
-  var SEED = {"techs": [{"id": "t1", "name": "محمود فاروق", "tag": "ك", "type": "كهرباء", "active": true}, {"id": "t2", "name": "أحمد جمال", "tag": "ك", "type": "كهرباء", "active": true}, {"id": "t3", "name": "ابراهيم محمد", "tag": "", "type": "", "active": true}, {"id": "t4", "name": "رجب سعيد", "tag": "", "type": "", "active": true}, {"id": "t5", "name": "أحمد منعم", "tag": "", "type": "", "active": true}, {"id": "t6", "name": "مصطفى أحمد", "tag": "", "type": "", "active": true}, {"id": "t7", "name": "مينا ابراهيم", "tag": "", "type": "", "active": true}, {"id": "t8", "name": "عواد فؤاد", "tag": "", "type": "", "active": true}, {"id": "t9", "name": "إيهاب أحمد", "tag": "", "type": "", "active": true}, {"id": "t10", "name": "كريم صلاح", "tag": "", "type": "ميكانيكا وعفشة", "active": true}, {"id": "t11", "name": "خلف", "tag": "س", "type": "", "active": true}, {"id": "t12", "name": "مدحت", "tag": "س", "type": "", "active": true}, {"id": "t13", "name": "إسلام", "tag": "س", "type": "", "active": true}, {"id": "t14", "name": "كرم", "tag": "س", "type": "", "active": true}], "entries": [{"id": "e1", "date": "2026-12-01", "techId": "t1", "job": "518960", "labor": 0, "rate": null, "start": "", "end": "", "actual": 1.0, "stdOverride": 1.0, "note": "ض.م.مينا"}, {"id": "e2", "date": "2026-12-01", "techId": "t2", "job": "e27219", "labor": 450.0, "rate": 535.3, "start": "", "end": "", "actual": 0.2, "stdOverride": null, "note": ""}, {"id": "e3", "date": "2026-12-01", "techId": "t2", "job": "m27221", "labor": 600.0, "rate": 535.3, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}, {"id": "e4", "date": "2026-12-01", "techId": "t2", "job": "e27226", "labor": 450.0, "rate": 650.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e5", "date": "2026-12-01", "techId": "t2", "job": "E27223", "labor": 500.0, "rate": 800.0, "start": "", "end": "", "actual": 0.4, "stdOverride": null, "note": ""}, {"id": "e6", "date": "2026-12-01", "techId": "t2", "job": "E27223", "labor": 120.0, "rate": 800.0, "start": "", "end": "", "actual": 0.2, "stdOverride": null, "note": ""}, {"id": "e7", "date": "2026-12-01", "techId": "t2", "job": "M27226", "labor": 1690.0, "rate": 650.0, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e8", "date": "2026-12-01", "techId": "t2", "job": "E27231", "labor": 250.0, "rate": 250.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e9", "date": "2026-12-01", "techId": "t2", "job": "M27244", "labor": 800.0, "rate": null, "start": "", "end": "", "actual": 0.8, "stdOverride": 1.0, "note": ""}, {"id": "e10", "date": "2026-12-01", "techId": "t3", "job": "27219", "labor": 1156.0, "rate": 535.3, "start": "", "end": "", "actual": 0.6, "stdOverride": null, "note": ""}, {"id": "e11", "date": "2026-12-01", "techId": "t3", "job": "BP27225", "labor": 1000.0, "rate": 535.3, "start": "", "end": "", "actual": 0.3, "stdOverride": null, "note": ""}, {"id": "e12", "date": "2026-12-01", "techId": "t3", "job": "27223", "labor": 1400.0, "rate": 800.0, "start": "", "end": "", "actual": 0.6, "stdOverride": null, "note": ""}, {"id": "e13", "date": "2026-12-01", "techId": "t3", "job": "R27225", "labor": 0, "rate": null, "start": "", "end": "", "actual": null, "stdOverride": null, "note": ""}, {"id": "e14", "date": "2026-12-01", "techId": "t3", "job": "27231", "labor": 1050.0, "rate": 350.0, "start": "", "end": "", "actual": 1.0, "stdOverride": null, "note": ""}, {"id": "e15", "date": "2026-12-01", "techId": "t3", "job": "27240", "labor": 447.0, "rate": null, "start": "", "end": "", "actual": 0.8, "stdOverride": 0.8, "note": ""}, {"id": "e16", "date": "2026-12-01", "techId": "t6", "job": "27222", "labor": 875.0, "rate": 521.3, "start": "", "end": "", "actual": 1.0, "stdOverride": null, "note": ""}, {"id": "e17", "date": "2026-12-01", "techId": "t6", "job": "21227", "labor": 1146.0, "rate": 521.3, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e18", "date": "2026-12-01", "techId": "t6", "job": "27229", "labor": 1060.0, "rate": 530.0, "start": "", "end": "", "actual": 0.9, "stdOverride": null, "note": ""}, {"id": "e19", "date": "2026-12-01", "techId": "t6", "job": "27224", "labor": 500.0, "rate": 460.0, "start": "", "end": "", "actual": 0.8, "stdOverride": null, "note": ""}, {"id": "e20", "date": "2026-12-01", "techId": "t6", "job": "27237", "labor": 725.0, "rate": null, "start": "", "end": "", "actual": 0.4, "stdOverride": 1.0, "note": ""}, {"id": "e21", "date": "2026-12-01", "techId": "t6", "job": "27218", "labor": 500.0, "rate": 561.0, "start": "", "end": "", "actual": null, "stdOverride": null, "note": ""}, {"id": "e22", "date": "2026-12-01", "techId": "t7", "job": "BP26489", "labor": 1500.0, "rate": 561.0, "start": "", "end": "", "actual": 2.2, "stdOverride": null, "note": ""}, {"id": "e23", "date": "2026-12-01", "techId": "t7", "job": "27232", "labor": 447.0, "rate": 561.0, "start": "", "end": "", "actual": 0.5, "stdOverride": null, "note": ""}, {"id": "e24", "date": "2026-12-01", "techId": "t7", "job": "27233", "labor": 1200.0, "rate": 500.0, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}, {"id": "e25", "date": "2026-12-01", "techId": "t7", "job": "27239", "labor": 1430.0, "rate": 650.0, "start": "", "end": "", "actual": 1.1, "stdOverride": null, "note": ""}, {"id": "e26", "date": "2026-12-01", "techId": "t8", "job": "T26947", "labor": 0, "rate": null, "start": "", "end": "", "actual": 4.0, "stdOverride": null, "note": ""}, {"id": "e27", "date": "2026-12-01", "techId": "t8", "job": "27241", "labor": 700.0, "rate": 350.0, "start": "", "end": "", "actual": 0.8, "stdOverride": null, "note": ""}, {"id": "e28", "date": "2026-12-01", "techId": "t8", "job": "27228", "labor": 725.0, "rate": null, "start": "", "end": "", "actual": 1.1, "stdOverride": 1.0, "note": ""}, {"id": "e29", "date": "2026-12-01", "techId": "t8", "job": "27231", "labor": 0, "rate": null, "start": "", "end": "", "actual": 0.15, "stdOverride": 0.15, "note": "ض.م.مينا"}, {"id": "e30", "date": "2026-12-01", "techId": "t10", "job": "27220", "labor": 1440.0, "rate": 800.0, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e31", "date": "2026-12-01", "techId": "t10", "job": "27230", "labor": 1156.0, "rate": 535.3, "start": "", "end": "", "actual": 1.3, "stdOverride": null, "note": ""}, {"id": "e32", "date": "2026-12-01", "techId": "t10", "job": "253", "labor": 0.0, "rate": null, "start": "", "end": "", "actual": 1.0, "stdOverride": 1.0, "note": ""}, {"id": "e33", "date": "2026-12-01", "techId": "t10", "job": "27216", "labor": 1365.0, "rate": 535.3, "start": "", "end": "", "actual": 0.7, "stdOverride": null, "note": ""}], "attendance": {"2026-12-01": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 0.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-02": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-03": {"t1": 8.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-04": {"t1": 0.0, "t2": 4.5, "t3": 4.5, "t4": 0.0, "t5": 4.5, "t6": 4.5, "t7": 4.5, "t8": 4.5, "t9": 0.0, "t10": 4.5, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}, "2026-12-05": {"t1": 0.0, "t2": 8.0, "t3": 8.0, "t4": 0.0, "t5": 8.0, "t6": 8.0, "t7": 8.0, "t8": 8.0, "t9": 0.0, "t10": 8.0, "t11": 8.0, "t12": 8.0, "t13": 8.0, "t14": 8.0}}, "rates": [250.0, 350.0, 460.0, 500.0, 521.3, 530.0, 535.3, 561.0, 650.0, 800.0]};
+  var SEED = {"techs":[{"id":"t1","name":"محمود فاروق","tag":"ك","type":"كهرباء","active":true},{"id":"t2","name":"أحمد جمال","tag":"ك","type":"كهرباء","active":true},{"id":"t3","name":"ابراهيم محمد","tag":"","type":"","active":true},{"id":"t4","name":"رجب سعيد","tag":"","type":"","active":true},{"id":"t5","name":"أحمد منعم","tag":"","type":"","active":true},{"id":"t6","name":"مصطفى أحمد","tag":"","type":"","active":true},{"id":"t7","name":"مينا ابراهيم","tag":"","type":"","active":true},{"id":"t8","name":"عواد فؤاد","tag":"","type":"","active":true},{"id":"t9","name":"إيهاب أحمد","tag":"","type":"","active":true},{"id":"t10","name":"كريم صلاح","tag":"","type":"ميكانيكا وعفشة","active":true},{"id":"t11","name":"خلف","tag":"س","type":"","active":true},{"id":"t12","name":"مدحت","tag":"س","type":"","active":true},{"id":"t13","name":"إسلام","tag":"س","type":"","active":true},{"id":"t14","name":"كرم","tag":"س","type":"","active":true}],"entries":[{"id":"e1","date":"2026-12-01","techId":"t1","job":"518960","labor":0,"rate":null,"start":"","end":"","actual":1.0,"stdOverride":1.0,"note":"ض.م.مينا"},{"id":"e2","date":"2026-12-01","techId":"t2","job":" e27219","labor":450.0,"rate":535.3,"start":"","end":"","actual":0.2,"stdOverride":null,"note":""},{"id":"e3","date":"2026-12-01","techId":"t2","job":"m27221","labor":600.0,"rate":535.3,"start":"","end":"","actual":0.7,"stdOverride":null,"note":""},{"id":"e4","date":"2026-12-01","techId":"t2","job":"e27226","labor":450.0,"rate":650.0,"start":"","end":"","actual":0.5,"stdOverride":null,"note":""},{"id":"e5","date":"2026-12-01","techId":"t2","job":"E27223","labor":500.0,"rate":800.0,"start":"","end":"","actual":0.4,"stdOverride":null,"note":""},{"id":"e6","date":"2026-12-01","techId":"t2","job":"E27223","labor":120.0,"rate":800.0,"start":"","end":"","actual":0.2,"stdOverride":null,"note":""},{"id":"e7","date":"2026-12-01","techId":"t2","job":"M27226","labor":1690.0,"rate":650.0,"start":"","end":"","actual":1.3,"stdOverride":null,"note":""},{"id":"e8","date":"2026-12-01","techId":"t2","job":"E27231","labor":250.0,"rate":250.0,"start":"","end":"","actual":0.5,"stdOverride":null,"note":""},{"id":"e9","date":"2026-12-01","techId":"t2","job":"M27244","labor":800.0,"rate":null,"start":"","end":"","actual":0.8,"stdOverride":1.0,"note":""},{"id":"e10","date":"2026-12-01","techId":"t3","job":"27219","labor":1156.0,"rate":535.3,"start":"","end":"","actual":0.6,"stdOverride":null,"note":""},{"id":"e11","date":"2026-12-01","techId":"t3","job":"BP27225","labor":1000.0,"rate":535.3,"start":"","end":"","actual":0.3,"stdOverride":null,"note":""},{"id":"e12","date":"2026-12-01","techId":"t3","job":"27223","labor":1400.0,"rate":800.0,"start":"","end":"","actual":0.6,"stdOverride":null,"note":""},{"id":"e13","date":"2026-12-01","techId":"t3","job":"R27225","labor":0,"rate":null,"start":"","end":"","actual":null,"stdOverride":null,"note":""},{"id":"e14","date":"2026-12-01","techId":"t3","job":"27231","labor":1050.0,"rate":350.0,"start":"","end":"","actual":1.0,"stdOverride":null,"note":""},{"id":"e15","date":"2026-12-01","techId":"t3","job":"27240","labor":447.0,"rate":null,"start":"","end":"","actual":0.8,"stdOverride":0.8,"note":""},{"id":"e16","date":"2026-12-01","techId":"t6","job":"27222","labor":875.0,"rate":521.3,"start":"","end":"","actual":1.0,"stdOverride":null,"note":""},{"id":"e17","date":"2026-12-01","techId":"t6","job":"21227","labor":1146.0,"rate":521.3,"start":"","end":"","actual":0.5,"stdOverride":null,"note":""},{"id":"e18","date":"2026-12-01","techId":"t6","job":"27229","labor":1060.0,"rate":530.0,"start":"","end":"","actual":0.9,"stdOverride":null,"note":""},{"id":"e19","date":"2026-12-01","techId":"t6","job":"27224","labor":500.0,"rate":460.0,"start":"","end":"","actual":0.8,"stdOverride":null,"note":""},{"id":"e20","date":"2026-12-01","techId":"t6","job":"27237","labor":725.0,"rate":null,"start":"","end":"","actual":0.4,"stdOverride":1.0,"note":""},{"id":"e21","date":"2026-12-01","techId":"t6","job":"27218","labor":500.0,"rate":561.0,"start":"","end":"","actual":null,"stdOverride":null,"note":""},{"id":"e22","date":"2026-12-01","techId":"t7","job":"BP26489","labor":1500.0,"rate":561.0,"start":"","end":"","actual":2.2,"stdOverride":null,"note":""},{"id":"e23","date":"2026-12-01","techId":"t7","job":"27232","labor":447.0,"rate":561.0,"start":"","end":"","actual":0.5,"stdOverride":null,"note":""},{"id":"e24","date":"2026-12-01","techId":"t7","job":"27233","labor":1200.0,"rate":500.0,"start":"","end":"","actual":0.7,"stdOverride":null,"note":""},{"id":"e25","date":"2026-12-01","techId":"t7","job":"27239","labor":1430.0,"rate":650.0,"start":"","end":"","actual":1.1,"stdOverride":null,"note":""},{"id":"e26","date":"2026-12-01","techId":"t8","job":"T26947","labor":0,"rate":null,"start":"","end":"","actual":4.0,"stdOverride":null,"note":""},{"id":"e27","date":"2026-12-01","techId":"t8","job":"27241","labor":700.0,"rate":350.0,"start":"","end":"","actual":0.8,"stdOverride":null,"note":""},{"id":"e28","date":"2026-12-01","techId":"t8","job":"27228","labor":725.0,"rate":null,"start":"","end":"","actual":1.1,"stdOverride":1.0,"note":""},{"id":"e29","date":"2026-12-01","techId":"t8","job":"27231","labor":0,"rate":null,"start":"","end":"","actual":0.15,"stdOverride":0.15,"note":"ض.م.مينا"},{"id":"e30","date":"2026-12-01","techId":"t10","job":"27220","labor":1440.0,"rate":800.0,"start":"","end":"","actual":1.3,"stdOverride":null,"note":""},{"id":"e31","date":"2026-12-01","techId":"t10","job":"27230","labor":1156.0,"rate":535.3,"start":"","end":"","actual":1.3,"stdOverride":null,"note":""},{"id":"e32","date":"2026-12-01","techId":"t10","job":"253","labor":0.0,"rate":null,"start":"","end":"","actual":1.0,"stdOverride":1.0,"note":""},{"id":"e33","date":"2026-12-01","techId":"t10","job":"27216","labor":1365.0,"rate":535.3,"start":"","end":"","actual":0.7,"stdOverride":null,"note":""}],"attendance":{"2026-12-01":{"t1":8.0,"t2":8.0,"t3":8.0,"t4":0.0,"t5":0.0,"t6":8.0,"t7":8.0,"t8":8.0,"t9":0.0,"t10":8.0,"t11":8.0,"t12":8.0,"t13":8.0,"t14":8.0},"2026-12-02":{"t1":8.0,"t2":8.0,"t3":8.0,"t4":0.0,"t5":8.0,"t6":8.0,"t7":8.0,"t8":8.0,"t9":0.0,"t10":8.0,"t11":8.0,"t12":8.0,"t13":8.0,"t14":8.0},"2026-12-03":{"t1":8.0,"t2":8.0,"t3":8.0,"t4":0.0,"t5":8.0,"t6":8.0,"t7":8.0,"t8":8.0,"t9":0.0,"t10":8.0,"t11":8.0,"t12":8.0,"t13":8.0,"t14":8.0},"2026-12-04":{"t1":0.0,"t2":4.5,"t3":4.5,"t4":0.0,"t5":4.5,"t6":4.5,"t7":4.5,"t8":4.5,"t9":0.0,"t10":4.5,"t11":8.0,"t12":8.0,"t13":8.0,"t14":8.0},"2026-12-05":{"t1":0.0,"t2":8.0,"t3":8.0,"t4":0.0,"t5":8.0,"t6":8.0,"t7":8.0,"t8":8.0,"t9":0.0,"t10":8.0,"t11":8.0,"t12":8.0,"t13":8.0,"t14":8.0}},"rates":[250.0,350.0,460.0,500.0,521.3,530.0,535.3,561.0,650.0,800.0]};
   var db = null;
   var ui = { tab: 'day', date: C.todayISO(), month: C.todayISO().slice(0, 7), focus: null, edit: false };
   var saveTimer = null;
@@ -1953,6 +1962,7 @@ var CORE = (function () {
     if (t === 'day') renderDay();
     if (t === 'month') renderMonth();
     if (t === 'settings') renderSettings();
+    if (window.ABAZA_SYNC && window.ABAZA_SYNC.onTab) window.ABAZA_SYNC.onTab();
     window.scrollTo(0, 0);
   }
 
@@ -2317,7 +2327,23 @@ var CORE = (function () {
   }
 
   /* ---------------- الدخول ---------------- */
-  function authErr(code) { var e = new Error(code); e.auth = true; return e; }
+  function authErr(code, msg) { var e = new Error(msg || code); e.auth = true; e.code = code; return e; }
+  function normUser(u) { return String(u === undefined || u === null ? '' : u).trim().toLowerCase(); }
+  function validUser(u) { return /^[a-z0-9._-]+$/.test(u) && u.length >= 3 && u.length <= 32; }
+  function syntheticEmail(u) { return normUser(u) + '@abaza.local'; }
+
+  /* اسم المستخدم → الإيميل (دالة login_email على السيرفر، من غير جلسة) */
+  function resolveEmail(u) {
+    return http('/rest/v1/rpc/login_email', { method: 'POST', anon: true, body: { u: normUser(u) } })
+      .then(function (d) {
+        var email = '';
+        if (typeof d === 'string') email = d;
+        else if (Array.isArray(d) && d.length) email = (typeof d[0] === 'string') ? d[0] : ((d[0] && (d[0].email || d[0].login_email)) || '');
+        else if (d && typeof d === 'object') email = d.email || d.login_email || '';
+        return String(email || '').trim();
+      });
+  }
+
   function storeSession(j) {
     if (!j || !j.access_token) return;
     st.session = {
@@ -2325,15 +2351,59 @@ var CORE = (function () {
       refresh_token: j.refresh_token || (st.session && st.session.refresh_token) || '',
       expires_at: Date.now() + ((j.expires_in || 3600) * 1000),
       email: (j.user && j.user.email) || (st.session && st.session.email) || '',
-      user_id: (j.user && j.user.id) || (st.session && st.session.user_id) || ''
+      user_id: (j.user && j.user.id) || (st.session && st.session.user_id) || '',
+      username: (st.session && st.session.username) || '',
+      role: (st.session && st.session.role) || ''
     };
     saveState();
   }
-  function signIn(email, password) {
-    return http('/auth/v1/token?grant_type=password', {
-      method: 'POST', anon: true, body: { email: email, password: password }
-    }).then(function (j) { storeSession(j); st.lastError = ''; saveState(); return true; });
+
+  function signIn(username, password) {
+    var u = normUser(username);
+    if (!u) return Promise.reject(authErr('nouser', 'اكتب اسم المستخدم'));
+    if (!password) return Promise.reject(authErr('nopass', 'اكتب كلمة المرور'));
+    return resolveEmail(u).then(function (email) {
+      if (!email) throw authErr('unknown', 'مفيش مستخدم بالاسم ده');
+      return http('/auth/v1/token?grant_type=password', {
+        method: 'POST', anon: true, body: { email: email, password: password }
+      }).then(function (j) {
+        storeSession(j);
+        st.session.username = u;
+        st.lastError = '';
+        saveState();
+        return loadRole();
+      }).catch(function (e) {
+        if (e && (e.status === 400 || e.status === 401)) throw authErr('badpass', 'كلمة المرور غلط');
+        throw e;
+      });
+    });
   }
+
+  /* دور المستخدم من app_users (لو مفيش صف نعتبره مستخدم عادي) */
+  function loadRole() {
+    if (!st.session || !st.session.user_id) return Promise.resolve(false);
+    return http('/rest/v1/app_users?select=id,username,role,email&id=eq.' + encodeURIComponent(st.session.user_id))
+      .then(function (rows) {
+        if ((!rows || !rows.length) && st.session.email) {
+          return http('/rest/v1/app_users?select=id,username,role,email&email=eq.' + encodeURIComponent(st.session.email));
+        }
+        return rows;
+      })
+      .then(function (rows) {
+        var r = (rows && rows[0]) || null;
+        if (r) {
+          st.session.username = r.username || st.session.username;
+          st.session.role = r.role || 'user';
+        } else {
+          st.session.role = st.session.role || 'user';
+        }
+        saveState();
+        return isAdmin();
+      })
+      .catch(function () { return isAdmin(); });
+  }
+  function isAdmin() { return !!(st.session && st.session.role === 'admin'); }
+
   function refreshToken() {
     if (!st.session || !st.session.refresh_token) return Promise.reject(authErr('no-session'));
     return http('/auth/v1/token?grant_type=refresh_token', {
@@ -2344,11 +2414,44 @@ var CORE = (function () {
     if (!st.session) return Promise.reject(authErr('no-session'));
     if (st.session.expires_at - 60000 > Date.now()) return Promise.resolve(true);
     return refreshToken().catch(function (e) {
-      if (e.status === 400 || e.status === 401) { st.session = null; saveState(); throw authErr('expired'); }
+      if (e.status === 400 || e.status === 401) { st.session = null; saveState(); throw authErr('expired', 'محتاج تسجّل الدخول تاني'); }
       throw e;                    /* غالبًا مفيش نت — بنسيب الجلسة زي ما هي */
     });
   }
-  function signOut() { st.session = null; st.lastError = ''; saveState(); render(); }
+  function signOut() {
+    st.session = null; st.lastError = ''; saveState();
+    var card = document.getElementById('usersCard'); if (card) card.classList.add('hidden');
+    render(); updateBanner();
+  }
+
+  /* ---------------- إدارة المستخدمين (للمدير بس) ---------------- */
+  function adminList() {
+    return http('/rest/v1/app_users?select=id,username,role,email,created_at&order=created_at.asc');
+  }
+  function addUser(username, password, role) {
+    var u = normUser(username);
+    if (!validUser(u)) return Promise.reject(new Error('الاسم لازم حروف إنجليزي وأرقام ونقطة أو شرطة، من 3 لـ 32 حرف'));
+    if (!password || String(password).length < 6) return Promise.reject(new Error('كلمة المرور لازم 6 حروف على الأقل'));
+    var email = syntheticEmail(u);
+    return http('/auth/v1/signup', { method: 'POST', anon: true, body: { email: email, password: String(password) } })
+      .then(function (j) {
+        var id = (j && j.user && j.user.id) || (j && j.id) || '';
+        if (!id) throw new Error('مش قادر أعمل المستخدم على السيرفر');
+        return http('/rest/v1/app_users', {
+          method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [{ id: id, username: u, email: email, role: role === 'admin' ? 'admin' : 'user', created_by: st.session.user_id }]
+        });
+      })
+      .catch(function (e) {
+        var m = String((e && (e.message || '')) || '');
+        if (/already|exists|registered/i.test(m)) throw new Error('الاسم ده مستخدم بالفعل');
+        if (/signups? not allowed|disabled/i.test(m) || (e && e.status === 422)) throw new Error('التسجيل مقفول في السيرفر — مش قادر أضيف مستخدم');
+        throw e;
+      });
+  }
+  function removeUser(id) {
+    return http('/rest/v1/app_users?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' });
+  }
 
   /* ---------------- تحويل الصفوف ---------------- */
   function numOut(v) { if (v === '' || v === null || v === undefined) return null; var n = Number(v); return isFinite(n) ? n : null; }
@@ -2561,42 +2664,63 @@ var CORE = (function () {
     var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     return (d.toDateString() === now.toDateString() ? 'النهاردة ' : (d.getDate() + '/' + (d.getMonth() + 1) + ' ')) + hm;
   }
+  function roleLabel(r) { return r === 'admin' ? 'مدير' : 'مستخدم'; }
+
+  function updateBanner() {
+    var b = document.getElementById('loginBanner');
+    if (!b) return;
+    var show = !st.session;
+    b.classList.toggle('hidden', !show);
+  }
 
   function render() {
     var panel = document.getElementById('syncPanel');
     var stEl = document.getElementById('onlineStatus');
-    if (!panel || !stEl) return;
+    if (!panel || !stEl) { renderUsers(); return; }
 
     if (!st.session) {
       stEl.textContent = 'مش مسجّل دخول.';
       stEl.style.color = '#b45309';
       panel.innerHTML =
         '<div class="grid2" style="margin-top:10px">' +
-        '<div class="field"><label>الإيميل</label><input id="syncEmail" type="email" autocomplete="username" dir="ltr"></div>' +
-        '<div class="field"><label>الباسورد</label><input id="syncPass" type="password" autocomplete="current-password" dir="ltr"></div>' +
+        '<div class="field"><label>اسم المستخدم</label><input id="syncUser" type="text" autocomplete="username" dir="ltr" placeholder="admin"></div>' +
+        '<div class="field"><label>كلمة المرور</label><input id="syncPass" type="password" autocomplete="current-password" dir="ltr"></div>' +
         '</div>' +
         '<div class="rowline" style="margin-top:10px"><button class="btn" id="syncLogin">تسجيل الدخول</button>' +
-        '<span class="hint" id="syncMsg"></span></div>';
+        '<span class="hint" id="syncMsg" style="color:#b42318"></span></div>';
       var btn = document.getElementById('syncLogin');
-      if (btn) btn.onclick = function () {
-        var em = (document.getElementById('syncEmail') || {}).value || '';
-        var pw = (document.getElementById('syncPass') || {}).value || '';
-        var msg = document.getElementById('syncMsg');
-        if (!em || !pw) { if (msg) msg.textContent = 'اكتب الإيميل والباسورد'; return; }
-        btn.disabled = true; if (msg) msg.textContent = 'بنسجّل الدخول…';
-        signIn(em.trim(), pw).then(function () {
+      var msg = function () { return document.getElementById('syncMsg'); };
+      var go = function () {
+        var u = (document.getElementById('syncUser') || {}).value || '';
+        var p = (document.getElementById('syncPass') || {}).value || '';
+        var m = msg();
+        if (m) m.textContent = '';
+        btn.disabled = true;
+        if (m) m.textContent = 'بنسجّل الدخول…';
+        signIn(u, p).then(function () {
           APP.toast('تم تسجيل الدخول');
           return syncNow(true);
         }).catch(function (e) {
-          if (msg) msg.textContent = e && e.status === 400 ? 'الإيميل أو الباسورد غلط' : (navigator.onLine ? 'مش قادر أسجّل الدخول' : 'مفيش نت');
-          btn.disabled = false;
+          if (btn) btn.disabled = false;
+          var mm = msg();
+          if (!mm) return;
+          if (e && e.code === 'unknown') mm.textContent = 'مفيش مستخدم بالاسم ده';
+          else if (e && e.code === 'badpass') mm.textContent = 'كلمة المرور غلط';
+          else if (e && (e.code === 'nouser' || e.code === 'nopass')) mm.textContent = e.message;
+          else mm.textContent = navigator.onLine ? 'مش قادر أسجّل الدخول — جرّب تاني' : 'مفيش نت';
         });
       };
+      if (btn) btn.onclick = go;
+      var pass = document.getElementById('syncPass');
+      if (pass) pass.onkeydown = function (ev) { if (ev.key === 'Enter') go(); };
+      var usr = document.getElementById('syncUser');
+      if (usr) usr.onkeydown = function (ev) { if (ev.key === 'Enter') { var p2 = document.getElementById('syncPass'); if (p2) p2.focus(); } };
+      renderUsers();
       return;
     }
 
     var pending = TABLES.reduce(function (n, t) { return n + dirtyRows(t).length; }, 0);
-    stEl.textContent = 'متصل: ' + (st.session.email || '');
+    stEl.textContent = 'متصل: ' + (st.session.username || st.session.email || '');
     stEl.style.color = '#0f7b3f';
     var status = busy ? 'بنسجّن…' :
       (st.lastError === 'offline' ? 'مفيش نت — البيانات محفوظة وهتتزامن لما يرجع' :
@@ -2612,6 +2736,70 @@ var CORE = (function () {
     if (b1) b1.onclick = function () { syncNow(true); };
     var b2 = document.getElementById('syncOutBtn');
     if (b2) b2.onclick = function () { signOut(); APP.toast('خرجت — البيانات على الجهاز زي ما هي'); };
+    renderUsers();
+  }
+
+  function renderUsers() {
+    var card = document.getElementById('usersCard');
+    var box = document.getElementById('usersBody');
+    if (!card || !box) return;
+    if (!st.session || !isAdmin()) { card.classList.add('hidden'); box.innerHTML = ''; return; }
+    card.classList.remove('hidden');
+    box.innerHTML = '<div class="hint">بنسجّب القائمة…</div>';
+    adminList().then(function (rows) {
+      rows = rows || [];
+      var trs = rows.map(function (u) {
+        var self = (u.id === (st.session && st.session.user_id)) || (u.username && u.username === st.session.username);
+        return '<tr data-uid="' + esc(u.id) + '">' +
+          '<td style="text-align:right;font-weight:700">' + esc(u.username) + (self ? ' <span class="hint">(أنت)</span>' : '') + '</td>' +
+          '<td>' + roleLabel(u.role) + '</td>' +
+          '<td class="delcell">' + (self ? '' : '<button class="rowdel" data-del="' + esc(u.id) + '" title="حذف المستخدم">✕</button>') + '</td>' +
+          '</tr>';
+      }).join('');
+      box.innerHTML =
+        '<div class="tablewrap" style="margin-bottom:12px"><table><thead><tr><th>اسم المستخدم</th><th>الصلاحية</th><th style="width:40px"></th></tr></thead>' +
+        '<tbody id="usersRows">' + (trs || '<tr><td colspan="3" class="hint">مفيش مستخدمين غيرك</td></tr>') + '</tbody></table></div>' +
+        '<div class="grid2">' +
+        '<div class="field"><label>اسم مستخدم جديد</label><input id="nuName" dir="ltr" placeholder="ahmed" autocomplete="off"></div>' +
+        '<div class="field"><label>كلمة المرور</label><input id="nuPass" type="password" dir="ltr" autocomplete="new-password"></div>' +
+        '</div>' +
+        '<div class="rowline" style="margin-top:10px;flex-wrap:wrap">' +
+        '<select id="nuRole" style="font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line2);border-radius:9px;background:#fff">' +
+        '<option value="user">مستخدم</option><option value="admin">مدير</option></select>' +
+        '<button class="btn" id="nuAdd">إضافة مستخدم</button>' +
+        '<span class="hint" id="nuMsg" style="color:#b42318"></span></div>' +
+        '<div class="hint" style="margin-top:8px">المستخدم الجديد يدخل باسم المستخدم وكلمة المرور دي. كل المستخدمين شغالين على نفس البيانات.</div>';
+
+      var addBtn = document.getElementById('nuAdd');
+      if (addBtn) addBtn.onclick = function () {
+        var nm = (document.getElementById('nuName') || {}).value || '';
+        var pw = (document.getElementById('nuPass') || {}).value || '';
+        var rl = (document.getElementById('nuRole') || {}).value || 'user';
+        var m = document.getElementById('nuMsg');
+        if (m) m.textContent = '';
+        addBtn.disabled = true;
+        addUser(nm, pw, rl).then(function () {
+          APP.toast('تمت إضافة ' + normUser(nm));
+          renderUsers();
+        }).catch(function (e) {
+          addBtn.disabled = false;
+          var mm = document.getElementById('nuMsg');
+          if (mm) mm.textContent = (e && e.message) || 'مش قادر أضيف المستخدم';
+        });
+      };
+      var rowsEl = document.getElementById('usersRows');
+      if (rowsEl) rowsEl.onclick = function (ev) {
+        var b = ev.target.closest('[data-del]');
+        if (!b) return;
+        var id = b.getAttribute('data-del');
+        if (!confirm('حذف المستخدم ده؟ مش هيقدر يدخل تاني بالاسم ده.')) return;
+        removeUser(id).then(function () { APP.toast('تم الحذف'); renderUsers(); })
+          .catch(function () { APP.toast('مش قادر أحذف المستخدم'); });
+      };
+    }).catch(function (e) {
+      box.innerHTML = '<div class="hint" style="color:#b42318">مش قادر أجيب قائمة المستخدمين' +
+        (navigator.onLine ? '' : ' — مفيش نت') + '</div>';
+    });
   }
 
   /* ---------------- الربط ---------------- */
@@ -2620,17 +2808,32 @@ var CORE = (function () {
   document.addEventListener('visibilitychange', function () { if (!document.hidden && st.session) syncNow(false); });
   ticker = setInterval(function () { if (st.session && !document.hidden && navigator.onLine) syncNow(false); }, 120000);
 
+  var bannerBtn = document.getElementById('loginBannerBtn');
+  if (bannerBtn) bannerBtn.onclick = function () { APP.setTab('settings'); };
+
   window.ABAZA_SYNC = {
     onSave: scheduleSync,
     renderPanel: render,
     syncNow: syncNow,
     signIn: signIn,
     signOut: signOut,
+    isAdmin: isAdmin,
+    addUser: addUser,
+    removeUser: removeUser,
+    onTab: function () { updateBanner(); },
     get state() { return st; }
   };
 
-  if (st.session) setTimeout(function () { syncNow(false); }, 1500);
-  render();
+  updateBanner();
+  if (st.session) {
+    if (!st.session.role) loadRole().then(function () { render(); updateBanner(); });
+    setTimeout(function () { syncNow(false); }, 1500);
+  }
+  var bootTries = 0;
+  (function bootRender() {
+    if (window.ABAZA_APP && window.ABAZA_APP.db) { render(); return; }
+    if (++bootTries < 40) setTimeout(bootRender, 250);
+  })();
 })();
 </script>
 
