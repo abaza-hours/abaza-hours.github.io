@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="3143e48df0e2">
+<meta name="abaza-build" content="2bc5a618db9e">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -114,6 +114,16 @@ table.kpi tbody td{padding:7px 6px}
 .field label{font-size:12.5px;color:#44566c;font-weight:600}
 .rowline{display:flex;gap:8px;align-items:center}
 .empty{padding:26px 12px;text-align:center;color:var(--muted);font-size:13px}
+.authgate{position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#0b5751,#063b37);display:flex;align-items:center;justify-content:center;padding:18px}
+.authgate.hidden{display:none !important}
+body.gated > .topbar,body.gated > .wrap,body.gated > #snack,body.gated > footer{display:none !important}
+.authbox{background:#fff;border-radius:18px;padding:24px 22px;width:100%;max-width:370px;box-shadow:0 20px 46px rgba(0,0,0,.28);text-align:center}
+.authbox .alogo{width:54px;height:54px;border-radius:15px;background:#0b5751;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;margin:0 auto 12px}
+.authbox h1{font-size:18px;margin:0 0 4px;color:#102a2a}
+.authbox .asub{font-size:12.5px;color:#5b6b7c;margin-bottom:18px}
+.authbox .field{text-align:right;margin-bottom:12px}
+.authbox .btn{width:100%;margin-top:6px}
+.authbox .hint{display:block;margin-top:10px;line-height:1.7}
 .snack{position:fixed;inset-inline-start:50%;transform:translateX(50%);bottom:22px;background:#14202b;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:50}
 .snack button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:4px 12px;font-family:inherit;font-size:12.5px;cursor:pointer;font-weight:700}
 .saved{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
@@ -213,6 +223,18 @@ tr.ro .calc.std.warn .over{font-size:10px;font-weight:700;color:var(--amber);mar
 </style>
 </head>
 <body>
+<div id="authGate" class="authgate hidden">
+  <div class="authbox">
+    <div class="alogo">ا</div>
+    <h1>اباظة أوتو تريدنج</h1>
+    <div class="asub">تسجيل ساعات الفنيين — الورشة العامة</div>
+    <div class="field"><label>اسم المستخدم</label><input id="gateUser" type="text" dir="ltr" autocomplete="username" placeholder="admin"></div>
+    <div class="field"><label>كلمة المرور</label><input id="gatePass" type="password" dir="ltr" autocomplete="current-password"></div>
+    <button class="btn" id="gateGo">تسجيل الدخول</button>
+    <div class="hint" id="gateMsg" style="color:#b42318"></div>
+    <div class="hint" id="gateOffline" style="display:none;color:#8a4b09">محتاج نت عشان تسجّل الدخول أول مرة. البيانات اللي على الجهاز محفوظة وهتفضل زي ما هي.</div>
+  </div>
+</div>
 <div class="topbar">
   <div class="wrap">
     <div class="brand">
@@ -1705,6 +1727,7 @@ var CORE = (function () {
 
   /* ================= DAY ================= */
   function renderDay() {
+    if (document.body.classList.contains('gated')) return;
     $('#dayDate').value = ui.date;
     $('#dayName').textContent = C.dayName(ui.date);
     var cd = C.computeDay(db, ui.date);
@@ -1879,6 +1902,7 @@ var CORE = (function () {
 
   /* ================= MONTH ================= */
   function renderMonth() {
+    if (document.body.classList.contains('gated')) return;
     $('#monthPick').value = ui.month;
     var m = C.computeMonth(db, ui.month), T = m.totals;
     $('#monthRange').textContent = m.days.length + ' يوم فيه بيانات · ' + C.daysInMonth(ui.month) + ' يوم في الشهر';
@@ -1943,6 +1967,7 @@ var CORE = (function () {
 
   /* ================= SETTINGS ================= */
   function renderSettings() {
+    if (document.body.classList.contains('gated')) return;
     var ro = !canEdit();
     $('#techBody').innerHTML = liveTechs().map(function (t, i) {
       return '<tr data-id="' + t.id + '">' +
@@ -2265,7 +2290,16 @@ var CORE = (function () {
   }
 
   /* ================= boot ================= */
+  function gateOn() {
+    if (!CONFIG.syncEnabled) return false;
+    try {
+      var s = JSON.parse(localStorage.getItem('abaza_sync_v1') || '{}');
+      return !(s && s.session && s.session.access_token);
+    } catch (e) { return true; }
+  }
+
   function boot() {
+    if (gateOn()) document.body.classList.add('gated');
     db = load();
     if (!db.entries) db.entries = [];
     if (!db.attendance) db.attendance = [];
@@ -2489,6 +2523,7 @@ var CORE = (function () {
   }
   function signOut() {
     st.session = null; st.lastError = ''; saveState();
+    showGate();
     APP.refresh();
     var card = document.getElementById('usersCard'); if (card) card.classList.add('hidden');
     render(); updateBanner();
@@ -2895,6 +2930,75 @@ var CORE = (function () {
     renderUsers();
   }
 
+
+  /* ---------------- شاشة الدخول (البوابة) ---------------- */
+  function blankApp() {
+    ['dayStats', 'entryBody', 'entryFoot', 'attGrid', 'attSummary', 'monthStats', 'dayBody', 'kpiBody', 'kpiFoot',
+     'techBody', 'rateBody', 'usersBody', 'syncPanel', 'topDate', 'dayName'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.innerHTML = '';
+    });
+    ['setShop', 'setMonthHours', 'setTarget', 'setLoading', 'setWm', 'setCm', 'cpCur', 'cpNew'].forEach(function (id) {
+      var el = document.getElementById(id); if (el && el.value !== undefined) el.value = '';
+    });
+    ['onlineStatus', 'lastSave', 'savedTag', 'gateMsg'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.textContent = '';
+    });
+    var users = document.getElementById('usersCard'); if (users) users.classList.add('hidden');
+    var pwd = document.getElementById('pwdCard'); if (pwd) pwd.classList.add('hidden');
+  }
+  function gateHint() {
+    var off = document.getElementById('gateOffline');
+    if (off) off.style.display = navigator.onLine ? 'none' : '';
+  }
+  function showGate() {
+    document.body.classList.add('gated');
+    blankApp();
+    var g = document.getElementById('authGate');
+    if (g) g.classList.remove('hidden');
+    gateHint();
+    wireGate();
+  }
+  function hideGate() {
+    document.body.classList.remove('gated');
+    var g = document.getElementById('authGate');
+    if (g) g.classList.add('hidden');
+  }
+  function wireGate() {
+    var btn = document.getElementById('gateGo');
+    if (!btn || btn._wired) return;
+    btn._wired = true;
+    var go = function () {
+      var u = (document.getElementById('gateUser') || {}).value || '';
+      var p = (document.getElementById('gatePass') || {}).value || '';
+      var m = document.getElementById('gateMsg');
+      if (m) { m.style.color = '#33475b'; m.textContent = navigator.onLine ? 'بنسجّل الدخول…' : ''; }
+      btn.disabled = true;
+      signIn(u, p).then(function () {
+        btn.disabled = false;
+        var pf = document.getElementById('gatePass'); if (pf) pf.value = '';
+        if (m) m.textContent = '';
+        hideGate(); APP.refresh(); render(); updateBanner();
+        APP.toast('تم تسجيل الدخول');
+        syncNow(true);
+      }).catch(function (e) {
+        btn.disabled = false;
+        var mm = document.getElementById('gateMsg');
+        if (!mm) return;
+        mm.style.color = '#b42318';
+        if (!navigator.onLine) mm.textContent = 'محتاج نت عشان تسجّل الدخول أول مرة';
+        else if (e && e.code === 'unknown') mm.textContent = 'مفيش مستخدم بالاسم ده';
+        else if (e && e.code === 'badpass') mm.textContent = 'كلمة المرور غلط';
+        else if (e && (e.code === 'nouser' || e.code === 'nopass')) mm.textContent = e.message;
+        else mm.textContent = 'مش قادر أسجّل الدخول — جرّب تاني';
+      });
+    };
+    btn.onclick = go;
+    var pass = document.getElementById('gatePass');
+    if (pass) pass.onkeydown = function (ev) { if (ev.key === 'Enter') go(); };
+    var usr = document.getElementById('gateUser');
+    if (usr) usr.onkeydown = function (ev) { if (ev.key === 'Enter') { var p2 = document.getElementById('gatePass'); if (p2) p2.focus(); } };
+  }
+
   function renderPwdCard() {
     var card = document.getElementById('pwdCard');
     if (!card) return;
@@ -3029,8 +3133,8 @@ var CORE = (function () {
   }
 
   /* ---------------- الربط ---------------- */
-  window.addEventListener('online', function () { if (st.session) syncNow(false); });
-  window.addEventListener('offline', function () { render(); });
+  window.addEventListener('online', function () { if (st.session) syncNow(false); else gateHint(); });
+  window.addEventListener('offline', function () { if (!st.session) gateHint(); else render(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && st.session) syncNow(false); });
   ticker = setInterval(function () { if (st.session && !document.hidden && navigator.onLine) syncNow(false); }, 120000);
 
@@ -3051,9 +3155,11 @@ var CORE = (function () {
     changePassword: changePassword,
     resetUserPassword: resetUserPassword,
     onTab: function () { updateBanner(); },
+    showGate: showGate, hideGate: hideGate,
     get state() { return st; }
   };
 
+  if (st.session) hideGate(); else showGate();
   updateBanner();
   if (st.session) {
     if (!st.session.role) loadRole().then(function () { render(); updateBanner(); APP.refresh(); });
