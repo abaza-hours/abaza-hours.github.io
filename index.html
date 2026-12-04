@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <title>اباظة أوتو تريدنج — تسجيل ساعات الفنيين</title>
-<meta name="abaza-build" content="3dfdcde7a89d">
+<meta name="abaza-build" content="5b18b388b99b">
 <style>
 :root{
   --ink:#14202b; --muted:#6b7a8d; --line:#e2e8f0; --line2:#cfd8e3;
@@ -3117,6 +3117,7 @@ var CORE = (function () {
     return {
       id: 'main', workshop: s.workshop || '', month_hours: numOut(s.monthHours), target_visits: numOut(s.targetVisits),
       loading: s.loading || '', workshop_mgr: s.workshopMgr || '', center_mgr: s.centerMgr || '',
+      del_code: String(s.delCode || '000'),
       updated_at: st.settingsAt || new Date().toISOString()
     };
   }
@@ -3211,10 +3212,13 @@ var CORE = (function () {
       s.loading = row.loading || '';
       s.workshopMgr = row.workshop_mgr || '';
       s.centerMgr = row.center_mgr || '';
+      var nullCode = row.del_code === null || row.del_code === undefined || String(row.del_code) === '';
+      s.delCode = nullCode ? (s.delCode || '000') : String(row.del_code);
       var after = settingsSig();
       if (before !== after) changed = true;
       st.settingsAt = row.updated_at || st.settingsAt;
-      st.pushedSig = after;
+      /* لو السيرفر لسه مايعرفش كود الحذف، نخلي الدفع يرفع كود الجهاز ده بدل ما كل جهاز يفضل بكوده */
+      st.pushedSig = (nullCode && canEdit()) ? '' : after;
       saveState();
       return null;
     });
@@ -3272,7 +3276,7 @@ var CORE = (function () {
 
   function settingsSig() {
     var s = APP.db.settings || {};
-    return JSON.stringify([s.workshop || '', numOut(s.monthHours), numOut(s.targetVisits), s.loading || '', s.workshopMgr || '', s.centerMgr || '']);
+    return JSON.stringify([s.workshop || '', numOut(s.monthHours), numOut(s.targetVisits), s.loading || '', s.workshopMgr || '', s.centerMgr || '', String(s.delCode || '000')]);
   }
   function touchSettings() {
     var sig = settingsSig();
